@@ -1,7 +1,7 @@
 ---
 title: "视奸我 - 网易云音乐播放状态展示"
 published: 2026-02-27T05:05:00+08:00
-updated: 2026-12-06T13:30:25+08:00
+updated: 2026-12-06T13:33:57+08:00
 draft: false
 description: "视奸我 - 网易云音乐播放状态展示的README文档。"
 image: ""
