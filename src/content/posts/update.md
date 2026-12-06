@@ -1,13 +1,14 @@
 ---
 title: "网站更新历史"
 published: 2026-02-25T00:00:00+08:00
-updated: 2026-12-05T20:45:39+08:00
+updated: 2026-12-06T13:18:55+08:00
 draft: false
 description: "彳尔女子，这是一条网站更新历史文章"
 image: ""
 tags: []
 category: "公告"
 pinned: true
+hideOnHome: false
 ---
 
 # 网站更新日志

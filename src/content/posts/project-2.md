@@ -1,13 +1,14 @@
 ---
 title: "真心话大冒险"
 published: 2026-04-25T16:00:00+08:00
-updated: 2026-12-05T20:39:18+08:00
+updated: 2026-12-06T13:21:54+08:00
 draft: false
 description: "真心话大冒险 - GitHub开源项目"
 image: ""
 tags: []
 category: "一些小项目"
 pinned: false
+hideOnHome: false
 ---
 
 # 真心话·大冒险

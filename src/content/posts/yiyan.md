@@ -8,6 +8,7 @@ image: ""
 tags: []
 category: "一些小玩意"
 pinned: true
+hideOnHome: false
 ---
 
 # 每日一言

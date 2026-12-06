@@ -1,13 +1,14 @@
 ---
 title: "分享一篇网上很有趣的文章"
 published: 2026-03-14T23:32:00+08:00
-updated: 2026-12-05T20:39:18+08:00
+updated: 2026-12-06T13:17:21+08:00
 draft: false
 description: "爱意落山河，满纸尽遗憾"
 image: ""
 tags: []
 category: "杂七杂八"
 pinned: false
+hideOnHome: false
 ---
 
 ## 最近看到网上一篇很有趣的文章，于是给它复制过来了

@@ -1,13 +1,14 @@
 ---
 title: "更好的 HTTPAPI"
 published: 2026-07-06T17:08:34+08:00
-updated: 2026-12-05T20:39:18+08:00
+updated: 2026-12-06T13:16:31+08:00
 draft: false
 description: "BetterHTTPAPI PaperMC 服务器 HTTP API 管理插件 —— 通过 RESTful API 远程控制 Minecraft 服务器。"
 image: ""
 tags: []
 category: "一些小项目"
 pinned: false
+hideOnHome: false
 ---
 
 # BetterHTTPAPI
