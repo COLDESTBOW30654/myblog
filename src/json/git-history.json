@@ -1,6 +1,11 @@
 {
   "changelog-1.md": [
     {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
+    {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
       "message": "删除文章：#8"
@@ -32,6 +37,11 @@
     }
   ],
   "changelog-2.md": [
+    {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
     {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
@@ -65,6 +75,11 @@
   ],
   "changelog-3.md": [
     {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
+    {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
       "message": "删除文章：#8"
@@ -97,6 +112,11 @@
   ],
   "changelog-4.md": [
     {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
+    {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
       "message": "删除文章：#8"
@@ -128,6 +148,11 @@
     }
   ],
   "daily-1.md": [
+    {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
     {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
@@ -170,6 +195,11 @@
     }
   ],
   "post-1.md": [
+    {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
     {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
@@ -258,6 +288,11 @@
   ],
   "post-2.md": [
     {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
+    {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
       "message": "删除文章：#8"
@@ -289,6 +324,11 @@
     }
   ],
   "post-diff-guide.md": [
+    {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
     {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
@@ -326,6 +366,11 @@
     }
   ],
   "project-1.md": [
+    {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
     {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
@@ -374,6 +419,11 @@
   ],
   "project-2.md": [
     {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
+    {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
       "message": "删除文章：#8"
@@ -416,6 +466,11 @@
   ],
   "project-3.md": [
     {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
+    {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
       "message": "删除文章：#8"
@@ -453,6 +508,11 @@
   ],
   "project-4.md": [
     {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
+    {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
       "message": "删除文章：#8"
@@ -489,6 +549,11 @@
     }
   ],
   "yiyan-1.md": [
+    {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
     {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
@@ -531,6 +596,11 @@
     }
   ],
   "yiyan.md": [
+    {
+      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
+      "date": "2026-12-06 15:16:11 +0800",
+      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
+    },
     {
       "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
       "date": "2026-12-06 13:34:26 +0800",
