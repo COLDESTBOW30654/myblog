@@ -584,17 +584,63 @@
         const closeBtn = document.getElementById('diffPanelCloseBtn');
         if (!wrap || !bellBtn || !panel || !listEl) return;
 
+        let markAllBtn = document.getElementById('diffMarkAllReadBtn');
+        if (!markAllBtn) {
+            const headerActions = panel.querySelector('.diff-panel-header-actions') || panel.querySelector('.diff-panel-header');
+            if (headerActions) {
+                markAllBtn = document.createElement('button');
+                markAllBtn.type = 'button';
+                markAllBtn.id = 'diffMarkAllReadBtn';
+                markAllBtn.className = 'diff-mark-read-btn';
+                markAllBtn.title = '将全部近期更新标记为已读';
+                markAllBtn.textContent = '一键已读';
+                if (closeBtn && closeBtn.parentNode === headerActions) {
+                    headerActions.insertBefore(markAllBtn, closeBtn);
+                } else {
+                    headerActions.appendChild(markAllBtn);
+                }
+            }
+        }
+
+        const SEEN_TS_KEY = 'blym_seen_rev_ts';
+        const SEEN_IDS_KEY = 'blym_seen_rev_ids';
+
+        const parseRevTs = (item) => {
+            const raw = String(item?.created_at || item?.updated_at || '').trim();
+            if (!raw) return 0;
+            const normalized = raw.includes('T') ? raw : raw.replace(' ', 'T');
+            const parsed = Date.parse(normalized);
+            return Number.isFinite(parsed) ? parsed : (Date.parse(raw) || 0);
+        };
+
+        const getRevKey = (item) => {
+            const slug = String(item?.slug || '').trim();
+            const idPart = String(item?.id || item?.revision_id || parseRevTs(item) || '');
+            return `${slug}:${idPart}`;
+        };
+
+        const loadSeenIds = () => {
+            try {
+                const raw = localStorage.getItem(SEEN_IDS_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr.map(String) : []);
+            } catch (_) {
+                return new Set();
+            }
+        };
+
+        const saveSeenIds = (set) => {
+            try {
+                const sliced = Array.from(set).slice(-80);
+                localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(sliced));
+            } catch (_) {}
+        };
+
         if (bellBtn.dataset.bound !== '1') {
             bellBtn.dataset.bound = '1';
             bellBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const isOpen = panel.classList.toggle('open');
-                if (isOpen && badgeEl) {
-                    badgeEl.hidden = true;
-                    try {
-                        localStorage.setItem('blym_seen_rev_ts', String(Date.now()));
-                    } catch (_) {}
-                }
+                panel.classList.toggle('open');
             });
             if (closeBtn) {
                 closeBtn.addEventListener('click', () => panel.classList.remove('open'));
@@ -612,32 +658,81 @@
 
             const revs = Array.isArray(data.recent_revisions) ? data.recent_revisions : [];
             const posts = Array.isArray(data.posts) ? data.posts : [];
-            const items = revs.length ? revs : posts;
+            const items = (revs.length ? revs : posts).slice(0, 12);
             if (!items.length) return;
 
             wrap.hidden = false;
-            const seenTs = Number(localStorage.getItem('blym_seen_rev_ts') || '0');
-            const unseen = items.filter((item) => (Date.parse(item.created_at || item.updated_at || '') || 0) > seenTs).length;
-            if (badgeEl) {
-                if (unseen > 0) {
-                    badgeEl.textContent = String(Math.min(99, unseen));
-                    badgeEl.hidden = false;
-                } else {
-                    badgeEl.hidden = true;
+
+            const syncReadUi = () => {
+                const seenTs = Number(localStorage.getItem(SEEN_TS_KEY) || '0');
+                const seenIds = loadSeenIds();
+                let unseenCount = 0;
+
+                items.forEach((item) => {
+                    const t = parseRevTs(item);
+                    const key = getRevKey(item);
+                    if (t > seenTs && !seenIds.has(key)) {
+                        unseenCount++;
+                    }
+                });
+
+                if (badgeEl) {
+                    if (unseenCount > 0) {
+                        badgeEl.textContent = String(Math.min(99, unseenCount));
+                        badgeEl.hidden = false;
+                    } else {
+                        badgeEl.hidden = true;
+                    }
                 }
-            }
+
+                if (markAllBtn) {
+                    const labelEl = markAllBtn.querySelector('span');
+                    if (unseenCount > 0) {
+                        markAllBtn.disabled = false;
+                        markAllBtn.classList.remove('is-done');
+                        if (labelEl) labelEl.textContent = '一键已读';
+                        else markAllBtn.textContent = '一键已读';
+                    } else {
+                        markAllBtn.disabled = true;
+                        markAllBtn.classList.add('is-done');
+                        if (labelEl) labelEl.textContent = '已全部已读';
+                        else markAllBtn.textContent = '已全部已读';
+                    }
+                }
+
+                listEl.querySelectorAll('.diff-panel-item').forEach((row) => {
+                    const key = row.getAttribute('data-rev-key') || '';
+                    const rowTs = Number(row.getAttribute('data-rev-ts') || '0');
+                    const isUnread = rowTs > seenTs && !seenIds.has(key);
+                    row.classList.toggle('is-unread', isUnread);
+                    const dot = row.querySelector('.diff-unread-dot');
+                    if (dot) dot.hidden = !isUnread;
+                });
+            };
 
             listEl.textContent = '';
             items.slice(0, 8).forEach((item) => {
                 const a = document.createElement('a');
                 const slug = encodeURIComponent(item.slug || '');
+                const revTs = parseRevTs(item);
+                const revKey = getRevKey(item);
                 a.href = `/posts/${slug}?diff=1#revision-history`;
                 a.className = 'diff-panel-item';
+                a.setAttribute('data-rev-key', revKey);
+                a.setAttribute('data-rev-ts', String(revTs));
 
+                const titleRow = document.createElement('div');
+                titleRow.className = 'diff-panel-item-title-row';
+                const dotSpan = document.createElement('span');
+                dotSpan.className = 'diff-unread-dot';
+                dotSpan.setAttribute('aria-hidden', 'true');
+                dotSpan.hidden = true;
                 const titleDiv = document.createElement('div');
                 titleDiv.className = 'diff-panel-item-title';
                 titleDiv.textContent = item.title || item.slug || '内容更新';
-                a.appendChild(titleDiv);
+                titleRow.appendChild(dotSpan);
+                titleRow.appendChild(titleDiv);
+                a.appendChild(titleRow);
 
                 const metaDiv = document.createElement('div');
                 metaDiv.className = 'diff-panel-item-meta';
@@ -649,8 +744,34 @@
                 metaDiv.appendChild(timeEl);
                 a.appendChild(metaDiv);
 
+                a.addEventListener('click', () => {
+                    const seenIds = loadSeenIds();
+                    seenIds.add(revKey);
+                    saveSeenIds(seenIds);
+                    syncReadUi();
+                });
+
                 listEl.appendChild(a);
             });
+
+            if (markAllBtn && markAllBtn.dataset.bound !== '1') {
+                markAllBtn.dataset.bound = '1';
+                markAllBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const maxTs = items.reduce((acc, it) => Math.max(acc, parseRevTs(it)), 0);
+                    const nextWatermark = Math.max(Date.now(), maxTs) + 1000;
+                    try {
+                        localStorage.setItem(SEEN_TS_KEY, String(nextWatermark));
+                        const seenIds = loadSeenIds();
+                        items.forEach((it) => seenIds.add(getRevKey(it)));
+                        saveSeenIds(seenIds);
+                    } catch (_) {}
+                    syncReadUi();
+                    showToast('已将全部更新提醒标记为已读', 2200);
+                });
+            }
+
+            syncReadUi();
         } catch (_) {}
     }
 

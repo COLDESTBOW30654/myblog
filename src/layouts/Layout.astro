@@ -173,10 +173,16 @@ try {
 	<div id="newPostNotification" class="new-post-notification" hidden>
 		<div id="diffPanel" class="diff-panel" role="dialog" aria-label="近期更新与修订动态">
 			<div class="diff-panel-header">
-				<span><BlogIcon name="history" /> 近期文章动态</span>
-				<button type="button" class="btn-icon btn-xs" id="diffPanelCloseBtn" aria-label="关闭通知面板">
-					<BlogIcon name="close" />
-				</button>
+				<span class="diff-panel-title-wrap"><BlogIcon name="history" /> <span>近期文章动态</span></span>
+				<div class="diff-panel-header-actions">
+					<button type="button" class="diff-mark-read-btn" id="diffMarkAllReadBtn" title="将全部近期更新标记为已读" aria-label="一键已读">
+						<BlogIcon name="check" />
+						<span>一键已读</span>
+					</button>
+					<button type="button" class="btn-icon btn-xs" id="diffPanelCloseBtn" aria-label="关闭通知面板">
+						<BlogIcon name="close" />
+					</button>
+				</div>
 			</div>
 			<div id="diffPanelList" class="diff-panel-list"></div>
 		</div>

@@ -4143,11 +4143,82 @@ svg.icon {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.75rem 1rem;
+    gap: 0.5rem;
+    padding: 0.7rem 0.9rem;
     background: var(--color-accent-soft);
     border-bottom: 1px solid var(--color-border);
     font-weight: 700;
     font-size: 0.875rem;
+}
+
+.diff-panel-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.diff-panel-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.diff-mark-read-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-accent-strong);
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease, opacity 150ms ease, border-color 150ms ease;
+}
+
+.diff-mark-read-btn:hover:not(:disabled) {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #0f172a;
+}
+
+.diff-mark-read-btn:disabled,
+.diff-mark-read-btn.is-done {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.diff-panel-item.is-unread {
+    background: rgba(112, 255, 188, 0.12);
+    border-color: rgba(90, 168, 94, 0.26);
+}
+
+.diff-panel-item-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.2rem;
+}
+
+.diff-unread-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--color-danger, #e11d48);
+    flex-shrink: 0;
+}
+
+.diff-panel-item-title-row .diff-panel-item-title {
+    margin-bottom: 0;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .diff-panel-list {
@@ -6158,6 +6229,107 @@ html[data-theme="dark"] .pref-segment-btn.active {
 @keyframes fadeSlideUp {
     from { opacity: 0; transform: translateX(-50%) translateY(14px); }
     to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ==========================================================================
+   扩展 Markdown 排版样式 (Details / Footnotes / Kbd / Sub / Sup / Ins)
+   ========================================================================== */
+.prose details.prose-details,
+.article-body details.prose-details {
+    margin: 1rem 0;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-border, rgba(148, 163, 184, 0.3));
+    background: var(--color-panel, rgba(255, 255, 255, 0.65));
+}
+
+.prose details.prose-details summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--color-accent-strong, #15803d);
+    user-select: none;
+}
+
+.prose details.prose-details[open] summary {
+    margin-bottom: 0.6rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px dashed var(--color-border, rgba(148, 163, 184, 0.3));
+}
+
+.prose kbd,
+.article-body kbd {
+    display: inline-block;
+    padding: 0.1rem 0.42rem;
+    font-size: 0.8em;
+    font-family: var(--font-mono, monospace);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text, #1e293b);
+    background: var(--color-surface, #f8fafc);
+    border: 1px solid var(--color-border-strong, #cbd5e1);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    margin: 0 2px;
+}
+
+.prose mark,
+.article-body mark {
+    background: rgba(254, 240, 138, 0.72);
+    color: #0f172a;
+    padding: 0.08rem 0.32rem;
+    border-radius: 4px;
+}
+
+.prose ins.prose-ins,
+.article-body ins.prose-ins {
+    text-decoration: none;
+    border-bottom: 2px solid var(--color-accent, #5aa85e);
+    background: rgba(112, 255, 188, 0.14);
+    padding: 0 2px;
+    border-radius: 3px;
+}
+
+.prose-footnote-ref {
+    font-size: 0.75em;
+    vertical-align: super;
+    line-height: 0;
+    margin: 0 2px;
+}
+
+.prose-footnote-ref a {
+    color: var(--color-accent-strong, #15803d);
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.prose-footnotes {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--color-border-strong, rgba(148, 163, 184, 0.35));
+    font-size: 0.84rem;
+    color: var(--color-muted, #64748b);
+}
+
+.prose-footnotes-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--color-text, #334155);
+}
+
+.prose-footnotes ol {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.prose-footnotes li {
+    margin: 0.35rem 0;
+}
+
+.prose-footnote-back {
+    margin-left: 6px;
+    text-decoration: none;
+    color: var(--color-accent-strong, #15803d);
 }
 
 
