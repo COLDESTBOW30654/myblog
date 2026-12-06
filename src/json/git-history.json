@@ -1,6 +1,11 @@
 {
   "changelog-1.md": [
     {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
+    {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
       "message": "chore(sync): deploy v5.5 live data and SRI manifest"
@@ -37,6 +42,11 @@
     }
   ],
   "changelog-2.md": [
+    {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
     {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
@@ -75,6 +85,11 @@
   ],
   "changelog-3.md": [
     {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
+    {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
       "message": "chore(sync): deploy v5.5 live data and SRI manifest"
@@ -112,6 +127,11 @@
   ],
   "changelog-4.md": [
     {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
+    {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
       "message": "chore(sync): deploy v5.5 live data and SRI manifest"
@@ -148,6 +168,11 @@
     }
   ],
   "daily-1.md": [
+    {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
     {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
@@ -195,6 +220,11 @@
     }
   ],
   "post-1.md": [
+    {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
     {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
@@ -288,6 +318,11 @@
   ],
   "post-2.md": [
     {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
+    {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
       "message": "chore(sync): deploy v5.5 live data and SRI manifest"
@@ -324,6 +359,11 @@
     }
   ],
   "post-diff-guide.md": [
+    {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
     {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
@@ -366,6 +406,11 @@
     }
   ],
   "project-1.md": [
+    {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
     {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
@@ -419,6 +464,11 @@
   ],
   "project-2.md": [
     {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
+    {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
       "message": "chore(sync): deploy v5.5 live data and SRI manifest"
@@ -466,6 +516,11 @@
   ],
   "project-3.md": [
     {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
+    {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
       "message": "chore(sync): deploy v5.5 live data and SRI manifest"
@@ -508,6 +563,11 @@
   ],
   "project-4.md": [
     {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
+    {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
       "message": "chore(sync): deploy v5.5 live data and SRI manifest"
@@ -549,6 +609,11 @@
     }
   ],
   "yiyan-1.md": [
+    {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
     {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
@@ -596,6 +661,11 @@
     }
   ],
   "yiyan.md": [
+    {
+      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
+      "date": "2026-12-06 15:21:29 +0800",
+      "message": "chore(taxonomy): toggle visibility changelog"
+    },
     {
       "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
       "date": "2026-12-06 15:16:11 +0800",
