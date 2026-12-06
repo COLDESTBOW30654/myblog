@@ -1,6 +1,11 @@
 {
   "changelog-1.md": [
     {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
+    {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
       "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
@@ -12,6 +17,11 @@
     }
   ],
   "changelog-2.md": [
+    {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
     {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
@@ -25,6 +35,11 @@
   ],
   "changelog-3.md": [
     {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
+    {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
       "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
@@ -37,6 +52,11 @@
   ],
   "changelog-4.md": [
     {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
+    {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
       "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
@@ -48,6 +68,11 @@
     }
   ],
   "daily-1.md": [
+    {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
     {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
@@ -70,6 +95,11 @@
     }
   ],
   "post-1.md": [
+    {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
     {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
@@ -138,6 +168,11 @@
   ],
   "post-2.md": [
     {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
+    {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
       "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
@@ -149,6 +184,11 @@
     }
   ],
   "post-diff-guide.md": [
+    {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
     {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
@@ -166,6 +206,11 @@
     }
   ],
   "project-1.md": [
+    {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
     {
       "hash": "9238929ad9516b1074fbe6991894474458811d72",
       "date": "2026-12-06 13:29:06 +0800",
@@ -194,6 +239,11 @@
   ],
   "project-2.md": [
     {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
+    {
       "hash": "9238929ad9516b1074fbe6991894474458811d72",
       "date": "2026-12-06 13:29:06 +0800",
       "message": "chore(sync): manual full sync by hengduan"
@@ -216,6 +266,11 @@
   ],
   "project-3.md": [
     {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
+    {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
       "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
@@ -233,6 +288,11 @@
   ],
   "project-4.md": [
     {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
+    {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
       "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
@@ -249,6 +309,11 @@
     }
   ],
   "update.md": [
+    {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
     {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
@@ -287,6 +352,11 @@
   ],
   "yiyan-1.md": [
     {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
+    {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
       "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
@@ -308,6 +378,11 @@
     }
   ],
   "yiyan.md": [
+    {
+      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
+      "date": "2026-12-06 13:30:09 +0800",
+      "message": "chore(taxonomy): delete category #6"
+    },
     {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
