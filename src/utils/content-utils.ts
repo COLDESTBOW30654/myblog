@@ -4,9 +4,13 @@ import { i18n } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
 
 // // Retrieve posts and sort them by publication date
-async function getRawSortedPosts() {
+async function getRawSortedPosts(options: { homeOnly?: boolean } = {}) {
+	const homeOnly = Boolean(options.homeOnly);
 	const allBlogPosts = await getCollection("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
+		const isPublished = import.meta.env.PROD ? data.draft !== true : true;
+		if (!isPublished) return false;
+		if (homeOnly && data.hideOnHome === true) return false;
+		return true;
 	});
 
 	const sorted = allBlogPosts.sort((a, b) => {
@@ -22,6 +26,21 @@ async function getRawSortedPosts() {
 
 export async function getSortedPosts() {
 	const sorted = await getRawSortedPosts();
+
+	for (let i = 1; i < sorted.length; i++) {
+		sorted[i].data.nextSlug = sorted[i - 1].slug;
+		sorted[i].data.nextTitle = sorted[i - 1].data.title;
+	}
+	for (let i = 0; i < sorted.length - 1; i++) {
+		sorted[i].data.prevSlug = sorted[i + 1].slug;
+		sorted[i].data.prevTitle = sorted[i + 1].data.title;
+	}
+
+	return sorted;
+}
+
+export async function getHomeSortedPosts() {
+	const sorted = await getRawSortedPosts({ homeOnly: true });
 
 	for (let i = 1; i < sorted.length; i++) {
 		sorted[i].data.nextSlug = sorted[i - 1].slug;

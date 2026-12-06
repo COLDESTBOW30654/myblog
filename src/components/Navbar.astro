@@ -22,7 +22,14 @@ const isAboutActive = pathNow.startsWith("/about");
 	<nav class="nav-container" aria-label="全站导航">
 		<a href="/" class="nav-logo" aria-label={`${siteName} 首页`}>
 			<div class="nav-logo-icon" aria-hidden="true">
-				<BlogIcon name="seedling" />
+				<img
+					src="https://cdn.blym.top/img/icon.png"
+					alt={`${siteName} 图标`}
+					class="nav-logo-img"
+					width="32"
+					height="32"
+					decoding="async"
+				/>
 			</div>
 			<span class="nav-logo-text">{siteName}</span>
 		</a>

@@ -7,15 +7,18 @@ import SideBar from "../components/widget/SideBar.astro";
 import { PAGE_SIZE } from "../constants/constants";
 import siteMeta from "../data/site-meta.json";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
-import { getCategoryList, getSortedPosts } from "../utils/content-utils";
+import { getCategoryList, getHomeSortedPosts, getSortedPostsList } from "../utils/content-utils";
 
 export const getStaticPaths = (async ({ paginate }) => {
-	const allBlogPosts = await getSortedPosts();
-	return paginate(allBlogPosts, { pageSize: PAGE_SIZE });
+	const allHomePosts = await getHomeSortedPosts();
+	return paginate(allHomePosts, { pageSize: PAGE_SIZE });
 }) satisfies GetStaticPaths;
 
 const { page } = Astro.props;
-const categories = await getCategoryList();
+const [categories, allPostsList] = await Promise.all([
+	getCategoryList(),
+	getSortedPostsList(),
+]);
 
 const rawAuthor = String(siteMeta.site_author || "").trim();
 const siteAuthor = !rawAuthor || /blym/i.test(rawAuthor) ? "白鹿原嚒" : rawAuthor;
@@ -58,7 +61,7 @@ const mobileAvatar = /^https?:\/\//i.test(rawAvatar)
 		<div class="mobile-profile-info">
 			<div class="mobile-profile-top">
 				<span class="mobile-profile-name">{siteAuthor}</span>
-				<span class="mobile-profile-count">{page.total} 篇文章</span>
+				<span class="mobile-profile-count">{allPostsList.length} 篇文章</span>
 			</div>
 			<p class="mobile-profile-bio">{mobileBio}</p>
 		</div>
