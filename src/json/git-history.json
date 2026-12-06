@@ -1,6 +1,11 @@
 {
   "changelog-1.md": [
     {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
+    {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
       "message": "chore(taxonomy): toggle visibility changelog"
@@ -42,6 +47,11 @@
     }
   ],
   "changelog-2.md": [
+    {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
     {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
@@ -85,6 +95,11 @@
   ],
   "changelog-3.md": [
     {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
+    {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
       "message": "chore(taxonomy): toggle visibility changelog"
@@ -127,6 +142,11 @@
   ],
   "changelog-4.md": [
     {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
+    {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
       "message": "chore(taxonomy): toggle visibility changelog"
@@ -168,6 +188,11 @@
     }
   ],
   "daily-1.md": [
+    {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
     {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
@@ -220,6 +245,11 @@
     }
   ],
   "post-1.md": [
+    {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
     {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
@@ -318,6 +348,11 @@
   ],
   "post-2.md": [
     {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
+    {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
       "message": "chore(taxonomy): toggle visibility changelog"
@@ -356,56 +391,14 @@
       "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
       "date": "2026-12-06 13:00:34 +0800",
       "message": "chore(sync): full sync static assets and posts"
-    }
-  ],
-  "post-diff-guide.md": [
-    {
-      "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
-      "date": "2026-12-06 15:21:29 +0800",
-      "message": "chore(taxonomy): toggle visibility changelog"
-    },
-    {
-      "hash": "fac9ca6e292454f207edb9a979c8b83e7f2f4dff",
-      "date": "2026-12-06 15:16:11 +0800",
-      "message": "chore(sync): deploy v5.5 live data and SRI manifest"
-    },
-    {
-      "hash": "b26f899f18cda5c2e7b2d197694f4242e46fe5a5",
-      "date": "2026-12-06 13:34:26 +0800",
-      "message": "删除文章：#8"
-    },
-    {
-      "hash": "1dc3d14d223014771b8e12a509a59afa856bcaba",
-      "date": "2026-12-06 13:33:52 +0800",
-      "message": "删除文章：网站更新历史"
-    },
-    {
-      "hash": "284ba967e2f6274a3d8465bd38d4fff1bbdfe567",
-      "date": "2026-12-06 13:30:20 +0800",
-      "message": "chore(taxonomy): delete category #6"
-    },
-    {
-      "hash": "1503028e03365758e1e4598d5e615f08e2b7ab44",
-      "date": "2026-12-06 13:30:09 +0800",
-      "message": "chore(taxonomy): delete category #6"
-    },
-    {
-      "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
-      "date": "2026-12-06 13:22:31 +0800",
-      "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
-    },
-    {
-      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
-      "date": "2026-12-06 13:00:34 +0800",
-      "message": "chore(sync): full sync static assets and posts"
-    },
-    {
-      "hash": "26af231e993aec2e7810a005a3f5da9e71d893d0",
-      "date": "2026-02-25 00:44:14 +0800",
-      "message": "更新了一堆新功能，美化了网站"
     }
   ],
   "project-1.md": [
+    {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
     {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
@@ -464,6 +457,11 @@
   ],
   "project-2.md": [
     {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
+    {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
       "message": "chore(taxonomy): toggle visibility changelog"
@@ -516,6 +514,11 @@
   ],
   "project-3.md": [
     {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
+    {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
       "message": "chore(taxonomy): toggle visibility changelog"
@@ -563,6 +566,11 @@
   ],
   "project-4.md": [
     {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
+    {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
       "message": "chore(taxonomy): toggle visibility changelog"
@@ -609,6 +617,11 @@
     }
   ],
   "yiyan-1.md": [
+    {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
     {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
@@ -661,6 +674,11 @@
     }
   ],
   "yiyan.md": [
+    {
+      "hash": "b7a74747d4d1c942eb63ebd90fed993a05874372",
+      "date": "2026-12-06 15:22:08 +0800",
+      "message": "删除文章：文章更新提醒功能食用指南 - 超级牛逼！"
+    },
     {
       "hash": "9d7291b8ef331f989466a47c1eb42ba3f7d76161",
       "date": "2026-12-06 15:21:29 +0800",
