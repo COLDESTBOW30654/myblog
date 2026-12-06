@@ -1,9 +1,9 @@
 {
-  "site_name": "白鹿原嚒",
-  "site_subtitle": "白鹿原嚒的博客",
+  "site_name": "白鹿原嚒的博客",
+  "site_subtitle": "白鹿原嚒的数字花园",
   "site_author": "白鹿原嚒",
-  "site_desc": "尚未决定清与浊的心，是否能成为自己的眼睛？",
-  "bio": "尚未决定清与浊的心，是否能成为自己的眼睛？",
+  "site_desc": "探索 Web 前端架构、Liquid Glass 拟态美学、全链路安全防御与全栈极客生活。",
+  "bio": "热爱游戏与全栈折腾的高中生，记录代码、安全运维与生活瞬间。",
   "avatar": "https://q.qlogo.cn/headimg_dl?dst_uin=2724008496&spec=640&img_type=jpg",
   "domain_switcher": [
     {
@@ -31,22 +31,29 @@
       "primary": false
     }
   ],
+  "mirror_origins": [
+    "https://blog.blym.top",
+    "https://blog.119567.xyz",
+    "https://hengduan.dpdns.org",
+    "https://hengduan.de5.net"
+  ],
+  "api_base": "https://blog.blym.top",
   "social_links": [
     {
       "name": "GitHub",
       "url": "https://github.com/COLDESTBOW30654",
-      "icon": "fa6-brands:github"
+      "icon": "github"
     },
     {
       "name": "Gitee",
       "url": "https://gitee.com/coldestbow30654",
-      "icon": "custom:gitee"
+      "icon": "gitee"
     },
     {
       "name": "Bilibili",
       "url": "https://space.bilibili.com/3546562022083097",
-      "icon": "fa6-brands:bilibili"
+      "icon": "bilibili"
     }
   ],
-  "updated_at": "2026-12-05T17:20:00+08:00"
+  "updated_at": "2026-12-06T13:00:34+08:00"
 }

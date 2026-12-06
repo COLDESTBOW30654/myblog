@@ -1,15 +1,19 @@
 ---
-title: 一言
-published: 2025-05-17 09:49:00
-pinned: true
+title: "一言"
+published: 2025-05-17T09:49:00+08:00
+updated: 2026-12-05T20:39:18+08:00
 draft: false
-category: 一些小玩意
+description: "每日一言 获取中... 每日诗句 正在加载今日诗词...."
+image: ""
+tags: []
+category: "一些小玩意"
+pinned: true
 ---
 
 # 每日一言
 
 <p id="hitokoto">
-  <a href="#" id="hitokoto_text">:D 获取中...</a>
+  <a href="#" id="hitokoto_text">获取中...</a>
 </p>
 <script>
   fetch('https://v1.hitokoto.cn')

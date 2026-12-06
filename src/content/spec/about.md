@@ -4,8 +4,8 @@
 
 ## 兴趣爱好
 
--  music 🎵
--  games 🎮
+- 音乐 (Music)
+- 游戏 (Games)
 
 ## 联系方式
 
@@ -15,4 +15,4 @@
 
 ---
 
-感谢你的访问！如果你喜欢这个博客，欢迎在 [GitHub](https://github.com/COLDESTBOW30654) 或者 [Gitee](https://gitee.com/coldestbow30654)上给我的项目点点 star ⭐
+感谢你的访问！如果你喜欢这个博客，欢迎在 [GitHub](https://github.com/COLDESTBOW30654) 或者 [Gitee](https://gitee.com/coldestbow30654) 上给我的项目点个 Star。

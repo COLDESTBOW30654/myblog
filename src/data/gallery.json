@@ -1,19 +1,19 @@
 {
-  "updatedAt": "2026-12-05T17:20:00+08:00",
+  "updatedAt": "2026-12-06T13:00:34+08:00",
   "albums": [
-    "日常随拍"
+    "日常摄影"
   ],
   "items": [
     {
       "id": 1,
-      "album": "日常随拍",
+      "album": "日常摄影",
       "title": "今天的月亮格外圆",
-      "description": "夜晚拍下的满月光影，记录日常片刻的安静。",
+      "description": "Fuwari 归档摄影：夜空中的满月。",
       "image_url": "https://cdn.blym.top/blog/images/daily-1/IMG_20240524_210312.jpg",
       "thumb_url": "https://cdn.blym.top/blog/images/daily-1/IMG_20240524_210312.jpg",
-      "width": 1600,
-      "height": 1200,
-      "taken_at": "2024-05-24 21:03:12",
+      "width": 0,
+      "height": 0,
+      "taken_at": "Fri May 24 2024 21:03:12 GMT+0800 (China Standard Time)",
       "sort_order": 1,
       "is_featured": true
     }

@@ -1,9 +1,13 @@
 ---
-title: 文章更新提醒功能食用指南 - 超级牛逼！
-published: 2026-02-22T01:32:00
-description: 也就是右下角那个超级牛逼的小铃铛，到底该怎么用？
+title: "文章更新提醒功能食用指南 - 超级牛逼！"
+published: 2026-02-22T01:32:00+08:00
+updated: 2026-12-06T12:14:59+08:00
 draft: false
-category: 公告
+description: "也就是右下角那个超级牛逼的小铃铛，到底该怎么用？"
+image: ""
+tags: []
+category: "公告"
+pinned: false
 ---
 
 > 没错，就是你现在看到的右下角那个并不起眼的小铃铛。

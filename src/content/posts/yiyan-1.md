@@ -1,8 +1,13 @@
 ---
-title: 一言分享
-published: 2024-07-05 21:04:05
+title: "一言分享"
+published: 2024-07-05T21:04:05+08:00
+updated: 2026-12-05T20:39:18+08:00
 draft: false
-category: 一言
+description: "文字版 如果你把视野拉长，你把时间尺度，观察尺度拉长。你会发现，哇，人生怎么这么苦，全是很多很难解决的问题，不管是这个家庭关系，还是工作。然后人生的下半场，我不知道是如此类的，然后你会觉得很强的焦虑感，或者觉得不适，觉得哎呀未来好没有希望，特别难受。但是，如果说你把你的视野不往长了看，你往短了看，要短到一个极限的感觉。比如说在接下来一个小时，我就可以吃到那边"
+image: ""
+tags: []
+category: "一言"
+pinned: false
 ---
 
 <iframe src="//player.bilibili.com/player.html?isOutside=true&bvid=BV1j6haeREjU&page=1&high_quality=1&danmaku=0" allowfullscreen="allowfullscreen" width="100%" height="500" scrolling="no" frameborder="0" sandbox="allow-top-navigation allow-same-origin allow-forms allow-scripts"></iframe>

@@ -1,9 +1,13 @@
 ---
-title: 自动续火花脚本
-published: 2026-05-05T13:05:00
-description: 基于AutoJs6 的自动续火花脚本
+title: "自动续火花脚本"
+published: 2025-05-05T13:05:00+08:00
+updated: 2026-12-05T20:39:18+08:00
 draft: false
-category: 一些小项目
+description: "基于AutoJs6 的自动续火花脚本"
+image: ""
+tags: []
+category: "一些小项目"
+pinned: false
 ---
 
 <div align="center">
@@ -26,11 +30,8 @@ category: 一些小项目
 
 </div>
 
----
 
 ### 前言:
-
-**由于作者正在备战中考，本项目将暂停维护一段时间**
 
 本作品是基于[AutoJS6 抖音自动续火花](https://gitee.com/ewaaa/auto-js6-tiktok-auto-spark)二次修改并重新制作而编写的自动续火花脚本
 
@@ -59,29 +60,29 @@ bilibili 视频介绍：[自动续火花脚本-介绍](https://www.bilibili.com/
 
 #### 快手自动续火花
 
-**全能版：**[快手自动续火花脚本](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/blob/main/.code/快手/快手自动续火花脚本.js)
+**全能版：**[快手自动续火花脚本](https://openlist.blym.top/本机存储/项目文件/快手/快手自动续火花脚本.js?preview=download)
 
-**懒人版：**[快手懒人版文字教程](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/blob/main/.document/快手/Document-Lazy.md)
+**懒人版：**[快手懒人版文字教程](https://gitee.com/coldestbow30654/automatic-spark-renewal/tree/main/.document/快手/Document-Lazy.md)
 
-**开发版：**[快手自动续火花脚本-开发版](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/blob/main/.code/快手/快手自动续火花脚本-开发版.js)
+**开发版：**[快手自动续火花脚本-开发版](https://openlist.blym.top/本机存储/项目文件/快手/快手自动续火花脚本-开发版.js?preview=download)
 
 #### 抖音自动续火花
 
-**shizuku 版：**[抖音自动续火花脚本-shizuku](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/blob/main/.code/抖音/抖音自动续火花脚本-shizuku.js)
+**shizuku 版：**[抖音自动续火花脚本-shizuku](https://openlist.blym.top/本机存储/项目文件/抖音/抖音自动续火花脚本-shizuku.js?preview=download)
 
-**Root 版：**[抖音自动续火花脚本-Root](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/blob/main/.code/抖音/抖音自动续火花脚本-Root.js)
+**Root 版：**[抖音自动续火花脚本-Root](https://openlist.blym.top/本机存储/项目文件/抖音/抖音自动续火花脚本-Root.js?preview=download)
 
-**开发版：**[抖音自动续火花脚本-开发版](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/blob/main/.code/抖音/抖音自动续火花脚本-开发版.js)
+**开发版：**[抖音自动续火花脚本-开发版](https://openlist.blym.top/本机存储/项目文件/抖音/抖音自动续火花脚本-开发版.js?preview=download)
 
 ----
 
 #### 快手自动发消息
 
-**开发版：**[快手自动发消息-开发版](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/blob/main/.code/快手/快手自动发消息-开发版.js)
+**开发版：**[快手自动发消息-开发版](https://openlist.blym.top/本机存储/项目文件/快手/快手自动发消息-开发版.js?preview=download)
 
 #### 快手自动发消息
 
-**开发版：**[抖音自动发消息-开发版](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/blob/main/.code/抖音/抖音自动发消息-开发版.js)
+**开发版：**[抖音自动发消息-开发版](https://openlist.blym.top/本机存储/项目文件/抖音/抖音自动发消息-开发版.js?preview=download)
 
 ### 下载 AutoJs6：
 
@@ -126,16 +127,72 @@ bilibili 视频介绍：[自动续火花脚本-介绍](https://www.bilibili.com/
 
 ---
 
+### 使用说明：
+
+**您可以访问每个版本专属的文字版教程**
+
+[自动续火花脚本(文字版教程)](https://gitee.com/coldestbow30654/automatic-spark-renewal/tree/main/.document/Document.md)
+
+**看不懂可以用懒人版，但稳定性较差，不过不需要多余的软件，只要下载 Autojs6 即可**
+
+[k快手自动续火花脚本-懒人版(文字版教程)](https://gitee.com/coldestbow30654/automatic-spark-renewal/tree/main/.document/Document-Lazy.md)
+
+**如果以上文字版教程看不懂可以看视频版**
+
+[快手自动自动续火花-教程(快手观看)](https://www.kuaishou.com/short-video/3xywczexb6t35cw)
+[快手自动自动续火花-教程(哔哩哔哩观看)](https://www.bilibili.com/video/BV1J5Y9zEECi/)
+
+### 注意事项：
+
+1. 请勿同时运行多个重复脚本
+2. 脚本运行过程中请勿进行任何操作
+3. **测试使用版本**： autojs 版本[(6.7.0)](https://pan.huang1111.cn/s/WzVQDU3)快手版本[(13.7.30.43728)](https://pan.huang1111.cn/s/Wz33Pf3) 抖音版本(37.0.0)理论上支持所有快手与抖音的版本，只要界面不进行特别大的改动都可以支持
+4. 若新版本的脚本使用有问题，例如通过按钮名称自动寻找按钮位置点击无法生效，请尝试修改部分点击坐标的位置
+5. 需将发送消息的方式修改为发送按键
+6. 确保给予 shizuku 或 Root 权限
+
 ### 未来更新计划
 
 | 计划             | 立项时间   | 完成时间   | 完成情况 | 描述                                                         |
 | ---------------- | ---------- | ---------- | -------- | ------------------------------------------------------------ |
-| 推出独立的应用   | 2025-09-20 | 2025-11-29 | ✓        | 将脚本内置在autojs6应用中                                    |
-| 多应用自动续火花 | 2025-09-12 | 2056-03-03 | ✓        | 将基本功能移植到抖音中                                       |
-| 自动更新脚本     | 2025-09-12 | 2025-09-13 | ✓        | 无法通过通知跳转到更新网址，需要手动去日志里复制网址(已移除) |
-| 简化脚本使用条件 | 2025-09-12 | 2026-05-04 | ✓        | 直接脚本顶部配置                                             |
-| 适配更多安卓设备 | 2025-09-12 | ✕          | ✕        |                                                              |
+| 推出独立的应用   | 2025-09-20 | 2025-11-29 | 已完成   | 将脚本内置在autojs6应用中                                    |
+| 多应用自动续火花 | 2025-09-12 | 2056-03-03 | 已完成   | 将基本功能移植到抖音中                                       |
+| 自动更新脚本     | 2025-09-12 | 2025-09-13 | 已完成   | 无法通过通知跳转到更新网址，需要手动去日志里复制网址(已移除) |
+| 简化脚本使用条件 | 2025-09-12 | 2026-05-04 | 已完成   | 直接脚本顶部配置                                             |
+| 适配更多安卓设备 | 2025-09-12 | 待定       | 待完成   |                                                              |
 
+### 问题反馈:
+
+**如果你遇到脚本运行时产生的问题可以在以下提到的方式向我反馈**
+
+1. 在快手平台向我提交私信
+
+2. 在快手平台中我的相关视频评论
+
+3. 在抖音平台向我提交私信
+
+4. 在抖音平台中我的相关视频评论
+
+5. 在哔哩哔哩平台向我提交私信
+
+6. 在哔哩哔哩平台中我的相关视频评论
+
+7. 在 GitHub 中的项目里提交 issue
+
+   [Issues · COLDESTBOW30654/Automatic-spark-renewal](https://github.com/COLDESTBOW30654/Automatic-spark-renewal/issues)
+
+8. 在 Gitee 中的项目里提交 issue
+
+   [Issues · 白鹿原嚒/automatic-spark-renewal](https://gitee.com/coldestbow30654/automatic-spark-renewal/issues)
+
+##### 在反馈时可以使用开发版[(点我跳转快手开发版)](https://openlist.blym.top/本机存储/项目文件/快手/快手自动续火花脚本-开发版.js?preview=download)[(点我跳转抖音开发版)](https://openlist.blym.top/本机存储/项目文件/抖音/抖音自动续火花脚本-开发版.js?preview=download)先运行一遍，然后向我反馈的时候附赠运行日志
+
+<details><summary>点击展开或收起样例展示</summary>
+   <div align="center">
+      <br>
+      <img src=".photo/photo-2.png" alt="" border="0"/>
+   </div>
+</details>
 ### 常见问题回答：
 
 Q: autojs 如何下载安装使用？
@@ -169,5 +226,11 @@ A: 有的有的，去看懒人版，但目前稳定性低
 Q: 为什么脚本要这么高的权限
 
 A: 脚本需要的权限是模拟电源按键熄屏，如果没有这个权限，脚本将无法给手机熄屏，目前正在尝试使用第三方的“一键熄屏”但由于测试时，无法通过 app.launchApp 方法打开一键锁屏，估方法可能失效，又因为原作者的熄屏方式也无效，所以暂采取模拟电源按键熄屏的方式，需要 root 或 shizuku 权限，当然如果你手机开着自动熄屏且时长很短，可不给 shizuku 和 Root 权限，但我还是建议有 Root 的给 Root 权限，这样可以保证 Autojs 的软件无障碍一直存在
+
+---
+
+### 重要提示：
+
+##### 在下载、安装或使用本脚本（以下简称“脚本”）之前，请您务必仔细阅读并充分理解[用户使用协议](https://gitee.com/coldestbow30654/automatic-spark-renewal/tree/main/LICENSE.md)的所有条款。您的下载、安装或使用行为即被视为您已完全阅读、理解并同意接受本协议的全部条款约束。如果您不同意本协议的任何内容，请立即停止使用并删除本脚本。
 
 ---

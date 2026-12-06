@@ -1,9 +1,13 @@
 ---
-title: 视奸我 - 网易云音乐播放状态展示
-published: 2026-02-27T05:05:00
-description: 视奸我 - 网易云音乐播放状态展示的README文档。
+title: "视奸我 - 网易云音乐播放状态展示"
+published: 2026-02-27T05:05:00+08:00
+updated: 2026-12-05T20:45:26+08:00
 draft: false
-category: 一些小项目
+description: "视奸我 - 网易云音乐播放状态展示的README文档。"
+image: ""
+tags: []
+category: "一些小项目"
+pinned: false
 ---
 
 # 视奸我 - 网易云音乐播放状态展示
@@ -15,7 +19,7 @@ category: 一些小项目
 ```
 shijian-music/
 ├── api/                    # API 调试工具
-│   ├── music.php       # 音乐数据 API
+│   ├── music.php           # 音乐数据 API
 │   └── debug.html          # 可视化调试面板
 └── shijianwomusic/         # BetterNCM 插件
     ├── src/main.tsx        # 插件源码
@@ -253,7 +257,7 @@ Content-Type: application/json
 
 <section class="music-player" id="section-music">
     <div class="title">
-        <span>🎵</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         <span id="music-section-title">正在播放</span>
         <span class="status-dot" id="music-status-dot"></span>
     </div>
@@ -261,7 +265,7 @@ Content-Type: application/json
         <div class="cover" id="music-cover-wrapper">
             <img id="music-cover" src="" alt="封面" style="display:none;">
             <div class="cover-placeholder" id="music-cover-placeholder">
-                <span>🎵</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             </div>
         </div>
         <div class="info">
