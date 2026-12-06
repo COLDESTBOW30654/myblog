@@ -1,14 +1,16 @@
 ---
 title: "自动续火花脚本"
 published: 2025-05-05T13:05:00+08:00
-updated: 2026-12-06T13:33:57+08:00
+updated: 2026-12-06T15:15:58+08:00
 draft: false
 description: "基于AutoJs6 的自动续火花脚本"
 image: ""
 tags: []
 category: "一些小项目"
+categorySlug: "projects"
 pinned: false
 hideOnHome: false
+hideInRss: false
 ---
 
 <div align="center">

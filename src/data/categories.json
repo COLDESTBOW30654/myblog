@@ -1,0 +1,71 @@
+{
+  "updatedAt": "2026-12-06T15:16:10+08:00",
+  "items": [
+    {
+      "id": 1,
+      "name": "杂七杂八",
+      "slug": "misc",
+      "description": "",
+      "icon": "folder",
+      "sort_order": 0,
+      "hide_on_home": false,
+      "hide_in_rss": false,
+      "post_count": 1
+    },
+    {
+      "id": 2,
+      "name": "公告",
+      "slug": "announcements",
+      "description": "",
+      "icon": "folder",
+      "sort_order": 0,
+      "hide_on_home": false,
+      "hide_in_rss": false,
+      "post_count": 1
+    },
+    {
+      "id": 3,
+      "name": "一些小项目",
+      "slug": "projects",
+      "description": "",
+      "icon": "folder",
+      "sort_order": 0,
+      "hide_on_home": false,
+      "hide_in_rss": false,
+      "post_count": 4
+    },
+    {
+      "id": 4,
+      "name": "一言",
+      "slug": "quotes",
+      "description": "",
+      "icon": "folder",
+      "sort_order": 0,
+      "hide_on_home": false,
+      "hide_in_rss": false,
+      "post_count": 1
+    },
+    {
+      "id": 5,
+      "name": "一些小玩意",
+      "slug": "gadgets",
+      "description": "",
+      "icon": "folder",
+      "sort_order": 0,
+      "hide_on_home": false,
+      "hide_in_rss": false,
+      "post_count": 1
+    },
+    {
+      "id": 7,
+      "name": "更新日志",
+      "slug": "changelog",
+      "description": "",
+      "icon": "folder",
+      "sort_order": 0,
+      "hide_on_home": false,
+      "hide_in_rss": false,
+      "post_count": 4
+    }
+  ]
+}
