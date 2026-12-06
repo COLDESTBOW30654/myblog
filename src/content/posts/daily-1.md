@@ -1,7 +1,7 @@
 ---
 title: "今日美好"
 published: 2024-05-24T23:00:00+08:00
-updated: 2026-12-06T15:23:18+08:00
+updated: 2026-12-06T15:25:37+08:00
 draft: false
 description: "今天的月亮格外圆，送给你"
 image: ""
