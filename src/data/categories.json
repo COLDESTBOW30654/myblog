@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T15:21:29+08:00",
+  "updatedAt": "2026-12-06T15:22:08+08:00",
   "items": [
     {
       "id": 1,
@@ -21,7 +21,7 @@
       "sort_order": 0,
       "hide_on_home": false,
       "hide_in_rss": false,
-      "post_count": 1
+      "post_count": 0
     },
     {
       "id": 3,
