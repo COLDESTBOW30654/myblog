@@ -1,6 +1,11 @@
 {
   "changelog-1.md": [
     {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
+    {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
       "message": "chore(sync): deploy v5.6 bell mark-all-read and extended markdown"
@@ -67,6 +72,11 @@
     }
   ],
   "changelog-2.md": [
+    {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
     {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
@@ -135,6 +145,11 @@
   ],
   "changelog-3.md": [
     {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
+    {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
       "message": "chore(sync): deploy v5.6 bell mark-all-read and extended markdown"
@@ -202,6 +217,11 @@
   ],
   "changelog-4.md": [
     {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
+    {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
       "message": "chore(sync): deploy v5.6 bell mark-all-read and extended markdown"
@@ -268,6 +288,11 @@
     }
   ],
   "daily-1.md": [
+    {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
     {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
@@ -345,6 +370,11 @@
     }
   ],
   "post-1.md": [
+    {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
     {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
@@ -468,6 +498,11 @@
   ],
   "post-2.md": [
     {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
+    {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
       "message": "chore(sync): deploy v5.6 bell mark-all-read and extended markdown"
@@ -534,6 +569,11 @@
     }
   ],
   "project-1.md": [
+    {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
     {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
@@ -617,6 +657,11 @@
   ],
   "project-2.md": [
     {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
+    {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
       "message": "chore(sync): deploy v5.6 bell mark-all-read and extended markdown"
@@ -694,6 +739,11 @@
   ],
   "project-3.md": [
     {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
+    {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
       "message": "chore(sync): deploy v5.6 bell mark-all-read and extended markdown"
@@ -766,6 +816,11 @@
   ],
   "project-4.md": [
     {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
+    {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
       "message": "chore(sync): deploy v5.6 bell mark-all-read and extended markdown"
@@ -837,6 +892,11 @@
     }
   ],
   "yiyan-1.md": [
+    {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
     {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
@@ -914,6 +974,11 @@
     }
   ],
   "yiyan.md": [
+    {
+      "hash": "4b775ea0227ecbe13552d73229fef9da3812eba5",
+      "date": "2026-12-06 16:38:38 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
     {
       "hash": "a31a360e8e63206931ee4b9fc89a6c36c8948f2c",
       "date": "2026-12-06 16:32:47 +0800",
