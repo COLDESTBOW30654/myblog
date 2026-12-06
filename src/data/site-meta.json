@@ -2,7 +2,7 @@
   "site_name": "白鹿原嚒の博客",
   "site_subtitle": "白鹿原嚒的数字花园",
   "site_author": "白鹿原嚒",
-  "site_desc": "探索 Web 前端架构、Liquid Glass 拟态美学、全链路安全防御与全栈极客生活。",
+  "site_desc": "喜欢分享技术博客、开源项目与生活点滴。偶尔折腾新奇有趣的各类项目。",
   "bio": "热爱游戏与全栈折腾的高中生，记录代码、安全运维与生活瞬间。",
   "avatar": "https://q.qlogo.cn/headimg_dl?dst_uin=2724008496&spec=640&img_type=jpg",
   "domain_switcher": [
@@ -55,6 +55,6 @@
       "icon": "bilibili"
     }
   ],
-  "build_id": "20261206095659-a21112",
-  "updated_at": "2026-12-06T17:56:59+08:00"
+  "build_id": "20261206095729-f7f24b",
+  "updated_at": "2026-12-06T17:57:29+08:00"
 }
