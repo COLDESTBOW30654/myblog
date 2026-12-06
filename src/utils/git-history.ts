@@ -1,4 +1,4 @@
-import { gitHubEditConfig } from "../config";
+import { sourceRepoConfig } from "../config";
 import gitHistory from "../json/git-history.json";
 
 export interface Commit {
@@ -29,15 +29,15 @@ export function getPostHistory(postId: string): Commit[] {
 }
 
 export function getCommitUrl(hash: string): string {
-	if (!gitHubEditConfig.enable || !gitHubEditConfig.baseUrl) {
+	if (!sourceRepoConfig.enable || !sourceRepoConfig.baseUrl) {
 		return "#";
 	}
 
-	const blobIndex = gitHubEditConfig.baseUrl.indexOf("/blob/");
+	const blobIndex = sourceRepoConfig.baseUrl.indexOf("/blob/");
 	if (blobIndex !== -1) {
-		const repoRoot = gitHubEditConfig.baseUrl.substring(0, blobIndex);
+		const repoRoot = sourceRepoConfig.baseUrl.substring(0, blobIndex);
 		return `${repoRoot}/commit/${hash}`;
 	}
 
-	return `${gitHubEditConfig.baseUrl}/../../commit/${hash}`;
+	return `${sourceRepoConfig.baseUrl}/../../commit/${hash}`;
 }

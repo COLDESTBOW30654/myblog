@@ -1,5 +1,4 @@
 ---
-import { Icon } from "astro-icon/components";
 import WidgetLayout from "./WidgetLayout.astro";
 
 const COLLAPSED_HEIGHT = "3rem";
@@ -41,7 +40,7 @@ const backupDomain3 = "hengduan.de5.net";
     </div>
 </WidgetLayout>
 
-<script is:raw define:vars={{ primaryDomain, primaryDomain1, backupDomain2,backupDomain3 }}>
+<script is:inline define:vars={{ primaryDomain, primaryDomain1, backupDomain2, backupDomain3 }}>
     const domains = [primaryDomain, primaryDomain1, backupDomain2,backupDomain3 ];
 
     function measureLatency(url, callback) {

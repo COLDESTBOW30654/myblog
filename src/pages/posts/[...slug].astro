@@ -1,23 +1,12 @@
 ---
-import path from "node:path";
-import License from "@components/misc/License.astro";
+import BlogIcon from "@components/misc/BlogIcon.astro";
 import Markdown from "@components/misc/Markdown.astro";
-import PostUpdateNotice from "@components/widget/PostUpdateNotice.astro";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedPosts } from "@utils/content-utils";
-import { getCommitUrl, getPostHistory } from "@utils/git-history";
-import { getDir, getPostUrlBySlug } from "@utils/url-utils";
-import { Icon } from "astro-icon/components";
-import { giscusConfig, gitHubEditConfig, licenseConfig } from "src/config";
-import ImageWrapper from "../../components/misc/ImageWrapper.astro";
-import PostMetadata from "../../components/PostMeta.astro";
-import { profileConfig, siteConfig } from "../../config";
-import {
-	formatDateToYYYYMMDD,
-	formatPostDateForDisplay,
-} from "../../utils/date-utils";
+import { getPostHistory } from "@utils/git-history";
+import { getPostUrlBySlug } from "@utils/url-utils";
+import { localCommentsConfig, profileConfig, siteConfig } from "src/config";
+import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 
 export async function getStaticPaths() {
 	const blogEntries = await getSortedPosts();
@@ -28,196 +17,413 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content, headings } = await entry.render();
-
-const { remarkPluginFrontmatter } = await entry.render();
+const { Content, headings, remarkPluginFrontmatter } = await entry.render();
 
 const history = getPostHistory(entry.id);
-const lastUpdateTime =
-	history[0]?.date || entry.data.updated || entry.data.published;
+const publishedDate = new Date(entry.data.published);
+const updatedDate = entry.data.updated ? new Date(entry.data.updated) : null;
+const daysAgo = Math.floor((Date.now() - publishedDate.getTime()) / 86400000);
+const isOutdated = daysAgo > 365;
+const hasUpdatedDiff =
+	updatedDate !== null &&
+	updatedDate.getTime() - publishedDate.getTime() > 86400000;
+
+const canonicalPostUrl = new URL(
+	getPostUrlBySlug(entry.slug),
+	Astro.site || "https://blog.119567.xyz",
+).href;
+
+const rawCover = String(entry.data.image || "").trim();
+const coverSrc = rawCover
+	? /^(https?:\/\/|\/|data:)/i.test(rawCover)
+		? rawCover
+		: "/" + rawCover.replace(/^\/+/, "")
+	: "";
+
+const tocItems = (headings || []).filter((h) => h.depth === 2 || h.depth === 3);
+let h2Counter = 0;
 
 const jsonLd = {
 	"@context": "https://schema.org",
 	"@type": "BlogPosting",
 	headline: entry.data.title,
 	description: entry.data.description || entry.data.title,
-	keywords: entry.data.tags,
+	keywords: entry.data.tags || [],
 	author: {
 		"@type": "Person",
 		name: profileConfig.name,
 		url: Astro.site,
 	},
-	datePublished: formatDateToYYYYMMDD(entry.data.published),
-	dateModified: entry.data.updated
-		? formatDateToYYYYMMDD(entry.data.updated)
-		: formatDateToYYYYMMDD(entry.data.published),
+	datePublished: formatDateToYYYYMMDD(publishedDate),
+	dateModified: updatedDate
+		? formatDateToYYYYMMDD(updatedDate)
+		: formatDateToYYYYMMDD(publishedDate),
 	inLanguage: entry.data.lang
 		? entry.data.lang.replace("_", "-")
 		: siteConfig.lang.replace("_", "-"),
 };
 ---
-<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} lang={entry.data.lang} setOGTypeArticle={true} headings={headings} showTocWrapper={true}>
-    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
-    <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
-        <div id="post-container" class:list={["card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
-            {}
-        ]}>
-            <!-- word count and reading time -->
-            <div class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation">
-                <div class="flex flex-row items-center">
-                    <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-                        <Icon name="material-symbols:notes-rounded"></Icon>
-                    </div>
-                    <div class="text-sm">{remarkPluginFrontmatter.words} {" " + i18n(I18nKey.wordsCount)}</div>
-                </div>
-                <div class="flex flex-row items-center">
-                    <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-                        <Icon name="material-symbols:schedule-outline-rounded"></Icon>
-                    </div>
-                    <div class="text-sm">
-                        {remarkPluginFrontmatter.minutes} {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
-                    </div>
-                </div>
-            </div>
+<MainGridLayout
+	title={entry.data.title}
+	description={entry.data.description}
+	lang={entry.data.lang}
+	setOGTypeArticle={true}
+>
+	<script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-            <!-- title -->
-            <div class="relative onload-animation">
-                <div
-                    data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title"
-                    class="transition w-full block font-bold mb-3
-                    text-3xl md:text-[2.25rem]/[2.75rem]
-                    text-black/90 dark:text-white/90
-                    md:before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)]
-                    before:absolute before:top-[0.75rem] before:left-[-1.125rem]
-                ">
-                    {entry.data.title}
-                </div>
-            </div>
+	<div class="post-layout-wrapper">
+		<div class="post-main-column">
+			<a href="/" class="back-to-list-link expand-animation">
+				<BlogIcon name="arrow-left" />
+				<span>返回文章列表</span>
+			</a>
 
-            <!-- metadata -->
-            <div class="onload-animation">
-                <PostMetadata
-                        class="mb-5"
-                        published={entry.data.published}
-                        updated={entry.data.updated}
-                        tags={entry.data.tags}
-                        category={entry.data.category}
-                ></PostMetadata>
-                {!entry.data.image && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
-            </div>
+			<article class="post-detail-card onload-animation" data-post-slug={entry.slug}>
+				{coverSrc && (
+					<div class="post-detail-cover">
+						<img
+							src={coverSrc}
+							alt={entry.data.title}
+							class="prose-img"
+							data-lightbox="1"
+							loading="lazy"
+							decoding="async"
+						/>
+					</div>
+				)}
 
-            <!-- always show cover as long as it has one -->
+				<header class="post-detail-header">
+					<div class="post-metrics-strip">
+						<span><BlogIcon name="font" /> 约 {remarkPluginFrontmatter?.words || 0} 字</span>
+						<span><BlogIcon name="clock" /> 阅读预计 {remarkPluginFrontmatter?.minutes || 1} 分钟</span>
+						<span><BlogIcon name="eye" /> <span id="postViewCount">-</span> 次阅读</span>
+					</div>
 
-            {entry.data.image &&
-                <ImageWrapper id="post-cover" src={entry.data.image} basePath={path.join("content/posts/", getDir(entry.id))} class="mb-8 rounded-xl banner-container onload-animation"/>
-            }
+					<div class="post-detail-title-row">
+						<span class="post-accent-bar" aria-hidden="true"></span>
+						<h1 class="post-detail-title">{entry.data.title}</h1>
+					</div>
 
+					<div class="post-detail-meta-row">
+						<span class="meta-pill">
+							<span class="meta-icon-badge"><BlogIcon name="calendar" /></span>
+							<span>发布于 {formatDateToYYYYMMDD(publishedDate)}</span>
+						</span>
 
-            <PostUpdateNotice publishedAt={entry.data.published} lastUpdated={lastUpdateTime} />
+						{entry.data.category && (
+							<span class="meta-pill">
+								<span class="meta-icon-badge"><BlogIcon name="folder" /></span>
+								<a
+									href={`/archive?category=${encodeURIComponent(entry.data.category)}`}
+									class="post-detail-cat-link"
+								>
+									{entry.data.category}
+								</a>
+							</span>
+						)}
 
-            <Markdown class="mb-6 markdown-content onload-animation">
-                <Content />
-            </Markdown>
+						{Array.isArray(entry.data.tags) && entry.data.tags.length > 0 && (
+							<div class="post-detail-tags">
+								{entry.data.tags.map((t) => (
+									<a href={`/search?tag=${encodeURIComponent(t)}`} class="tag-badge">
+										#{t}
+									</a>
+								))}
+							</div>
+						)}
+					</div>
+				</header>
 
-            <!-- 文章反馈与编辑区域 -->
-            <div class="mb-4 p-4 rounded-lg bg-[var(--license-block-bg)] border border-[var(--line-divider)] onload-animation">
-                {gitHubEditConfig.enable && (
-                    <>
-                        <div class="border-t border-[var(--line-divider)] my-3"></div>
-                        
-                        <div class="flex items-start gap-3">
-                            <div class="h-5 w-5 rounded bg-[var(--primary)] flex items-center justify-center">
-                                <Icon name="material-symbols:edit-outline" class="text-[0.875rem] text-white dark:text-black/70"></Icon>
-                            </div>
-                            <div class="flex-1">
-                                <p class="text-black/80 dark:text-white/80 text-sm mb-1">发现错误或想要改进这篇文章？</p>
-                                <a 
-                                    href={`${gitHubEditConfig.baseUrl}/${entry.slug}.md`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="inline-flex items-center gap-1 text-[var(--primary)] hover:text-[oklch(0.65_0.16_var(--hue))] text-sm font-medium transition-colors"
-                                >
-                                    <Icon name="fa6-brands:github" class="text-[0.875rem]"></Icon>
-                                    在 GitHub 上编辑此页
-                                    <Icon name="material-symbols:open-in-new" class="text-[0.75rem]"></Icon>
-                                </a>
-                            </div>
-                        </div>
+				{(isOutdated || hasUpdatedDiff || history.length > 0) && (
+					<div class:list={["post-update-notice", { "is-outdated": isOutdated }]} id="postUpdateNotice">
+						<span class="post-update-notice-icon"><BlogIcon name="history" /></span>
+						<div>
+							{isOutdated ? (
+								<>
+									<strong>时效性提示：</strong>
+									本文发布于 {formatDateToYYYYMMDD(publishedDate)}（约 {daysAgo} 天前），文中所涉及的技术方案或环境可能已发生演进，请注意参考与甄别。
+								</>
+							) : (
+								<>
+									<strong>最近已修订：</strong>
+									本文最后修订于 {updatedDate ? formatDateToYYYYMMDD(updatedDate) : formatDateToYYYYMMDD(publishedDate)}，点击下方「历史修订记录」可查看版本演进。
+								</>
+							)}
+						</div>
+					</div>
+				)}
 
-                        {history.length > 0 && (
-                            <div id="revision-history" class="flex items-start gap-3 mt-4 scroll-mt-20">
-                                <div class="h-5 w-5 rounded bg-[var(--primary)] flex items-center justify-center">
-                                    <Icon name="material-symbols:history-rounded" class="text-[0.875rem] text-white dark:text-black/70"></Icon>
-                                </div>
-                                <div class="flex-1">
-                                    <p class="text-black/80 dark:text-white/80 text-sm mb-1">文章修订历史 ({history.length} 次)</p>
-                                    <details class="group">
-                                        <summary class="cursor-pointer text-sm text-[var(--primary)] font-medium hover:underline select-none">
-                                            查看变更记录
-                                        </summary>
-                                        <div class="mt-2 space-y-2 max-h-48 overflow-y-auto custom-scrollbar revision-history-scroll">
-                                            {history.map(commit => (
-                                                <div class="flex flex-col text-xs bg-black/5 dark:bg-white/5 p-2 rounded">
-                                                    <div class="flex justify-between items-center mb-1">
-                                                        <span class="font-bold text-black/70 dark:text-white/70">{formatPostDateForDisplay(new Date(commit.date))}</span>
-                                                        <a href={getCommitUrl(commit.hash)} target="_blank" class="text-[var(--primary)] hover:underline font-mono">
-                                                            {commit.hash.substring(0, 7)}
-                                                        </a>
-                                                    </div>
-                                                    <p class="text-black/60 dark:text-white/60 break-all">{commit.message}</p>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </details>
-                                </div>
-                            </div>
-                        )}
-                    </>
-                )}
-            </div>
+				<div class="prose-content prose max-w-none" id="articleProse">
+					<Markdown>
+						<Content />
+					</Markdown>
+				</div>
 
-            {licenseConfig.enable && <License title={entry.data.title} slug={entry.slug} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation"></License>}
+				<section
+					class="revision-history-card not-prose"
+					id="revision-history"
+					data-slug={entry.slug}
+					hidden={history.length === 0}
+				>
+					<button
+						type="button"
+						class="revision-history-toggle"
+						id="revisionHistoryToggle"
+						aria-expanded="false"
+					>
+						<span>
+							<BlogIcon name="history" />{" "}
+							<span>历史修订与版本记录 (<span id="revisionCount">{history.length}</span>)</span>
+						</span>
+						<BlogIcon name="chevron-down" />
+					</button>
+					<div class="revision-history-body" id="revisionHistoryBody" hidden>
+						<div class="revision-timeline" id="revisionTimelineList">
+							{history.map((commit) => (
+								<div class="revision-item">
+									<div class="revision-item-head">
+										<strong>{commit.message || "内容更新与修订"}</strong>
+										<span class="revision-diff-chip">{commit.hash.slice(0, 7)}</span>
+									</div>
+									<div class="revision-item-time">
+										<span>白鹿原嚒</span> · <time>{String(commit.date || "").slice(0, 10)}</time>
+									</div>
+								</div>
+							))}
+						</div>
+					</div>
+				</section>
 
-            {giscusConfig.enable && (
-                <div id="giscus-container" class="giscus" data-swup-ignore-script
-                    data-repo={giscusConfig.dataRepo}
-                    data-repo-id={giscusConfig.dataRepoId}
-                    data-category={giscusConfig.dataCategory}
-                    data-category-id={giscusConfig.dataCategoryId}
-                    data-mapping={giscusConfig.dataMapping}
-                    data-strict={giscusConfig.dataStrict}
-                    data-reactions-enabled={giscusConfig.dataReactionsEnabled}
-                    data-emit-metadata={giscusConfig.dataEmitMetadata}
-                    data-input-position={giscusConfig.dataInputPosition}
-                    data-lang={giscusConfig.dataLang}
-                    data-loading={giscusConfig.dataLoading}
-                ></div>
-            )}
-            <br>
+				<div class="post-end-matter">
+					<div class="share-action-bar">
+						<div class="post-share-label">
+							<BlogIcon name="share-alt" /> 分享本文：
+						</div>
+						<div class="share-btn-group">
+							<button
+								type="button"
+								data-action="copy-post-link"
+								data-post-url={canonicalPostUrl}
+								class="share-btn expand-animation"
+								title="复制文章链接"
+							>
+								<BlogIcon name="copy" /> 复制链接
+							</button>
+							<a
+								href={`https://t.me/share/url?url=${encodeURIComponent(canonicalPostUrl)}&text=${encodeURIComponent(entry.data.title)}`}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="share-btn expand-animation"
+								title="分享到 Telegram"
+							>
+								<BlogIcon name="paper-plane" /> Telegram
+							</a>
+							<a
+								href={`https://service.weibo.com/share/share.php?url=${encodeURIComponent(canonicalPostUrl)}&title=${encodeURIComponent(entry.data.title)}`}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="share-btn expand-animation"
+								title="分享到微博"
+							>
+								<BlogIcon name="globe" /> 微博
+							</a>
+						</div>
+					</div>
 
-        </div>
-    </div>
+					<div class="post-license-card">
+						<div class="post-license-title">
+							<BlogIcon name="shield" /> 知识共享许可协议 (CC BY-NC-SA 4.0)
+						</div>
+						<div class="post-license-desc">
+							本文由 <strong>白鹿原嚒</strong> 原创发布。本作品采用 署名-非商业性使用-相同方式共享 4.0 国际许可协议进行许可，转载请保留原文出处链接。
+						</div>
+					</div>
 
-    <div class="flex flex-col md:flex-row justify-between mb-4 gap-4 overflow-hidden w-full">
-        <a href={entry.data.nextSlug ? getPostUrlBySlug(entry.data.nextSlug) : "#"}
-           class:list={["w-full font-bold overflow-hidden active:scale-95", {"pointer-events-none": !entry.data.nextSlug}]}>
-            {entry.data.nextSlug && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-start gap-4" >
-                <Icon name="material-symbols:chevron-left-rounded" class="text-[2rem] text-[var(--primary)]" />
-                <div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">
-                    {entry.data.nextTitle}
-                </div>
-            </div>}
-        </a>
+					<div class="post-like-wrap">
+						<button
+							type="button"
+							id="postLikeBtn"
+							data-action="like-post"
+							data-post-slug={entry.slug}
+							class="post-like-btn expand-animation"
+						>
+							<BlogIcon name="heart" />
+							<span>点赞支持 (<span id="postLikeCount">0</span>)</span>
+						</button>
+					</div>
 
-        <a href={entry.data.prevSlug ? getPostUrlBySlug(entry.data.prevSlug) : "#"}
-           class:list={["w-full font-bold overflow-hidden active:scale-95", {"pointer-events-none": !entry.data.prevSlug}]}>
-            {entry.data.prevSlug && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-end gap-4">
-                <div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">
-                    {entry.data.prevTitle}
-                </div>
-                <Icon name="material-symbols:chevron-right-rounded" class="text-[2rem] text-[var(--primary)]" />
-            </div>}
-        </a>
-    </div>
+					<div class="prev-next-grid">
+						{entry.data.nextSlug ? (
+							<a href={getPostUrlBySlug(entry.data.nextSlug)} class="prev-next-card expand-animation">
+								<span class="prev-next-lbl"><BlogIcon name="chevron-left" /> 上一篇</span>
+								<span class="prev-next-title">{entry.data.nextTitle}</span>
+							</a>
+						) : (
+							<div class="prev-next-card is-empty">
+								<span class="prev-next-lbl"><BlogIcon name="chevron-left" /> 上一篇</span>
+								<span class="prev-next-title">已是最新一篇文章</span>
+							</div>
+						)}
 
+						{entry.data.prevSlug ? (
+							<a
+								href={getPostUrlBySlug(entry.data.prevSlug)}
+								class="prev-next-card is-next expand-animation"
+							>
+								<span class="prev-next-lbl">下一篇 <BlogIcon name="chevron-right" /></span>
+								<span class="prev-next-title">{entry.data.prevTitle}</span>
+							</a>
+						) : (
+							<div class="prev-next-card is-next is-empty">
+								<span class="prev-next-lbl">下一篇 <BlogIcon name="chevron-right" /></span>
+								<span class="prev-next-title">已是最早一篇文章</span>
+							</div>
+						)}
+					</div>
+				</div>
+			</article>
+
+			<!-- 跨源评论讨论区 (由 mirror-bridge.js 安全挂载至主动态源) -->
+			<section
+				id="comments"
+				class="post-detail-card comments-card onload-animation"
+				data-post-slug={entry.slug}
+			>
+				<div class="comments-header">
+					<h3 class="comments-title">
+						<BlogIcon name="comments" />
+						<span>交流讨论</span>
+						<span class="comments-count-badge" id="commentTotalCount">加载中</span>
+					</h3>
+					<span class="comments-guard-note">
+						<BlogIcon name="shield" />
+						<span>全链路词库审核与 Turnstile 防刷保护</span>
+					</span>
+				</div>
+
+				<div class="comment-form-card">
+					<form id="commentForm">
+						<input type="hidden" name="slug" value={entry.slug} />
+						<input type="hidden" name="parent_id" id="commentParentId" value="0" />
+						<input type="hidden" name="source_domain" id="commentSourceDomain" value="" />
+						<input type="hidden" name="cf-turnstile-response" id="turnstileTokenInput" value="" />
+
+						<div id="replyingNotice" class="comment-replying-notice">
+							<span>正在回复 <strong id="replyAuthorName"></strong>：</span>
+							<button type="button" data-action="cancel-reply" class="comment-cancel-reply-btn">
+								<BlogIcon name="close" /> <span>取消回复</span>
+							</button>
+						</div>
+
+						<div class="comment-guest-grid" id="guestInputGrid">
+							<div>
+								<label for="commentAuthorName" class="comment-field-label">昵称 *</label>
+								<input
+									type="text"
+									name="author_name"
+									id="commentAuthorName"
+									placeholder="你的称呼"
+									required
+									class="comment-input"
+								/>
+							</div>
+							<div>
+								<label for="commentAuthorEmail" class="comment-field-label">邮箱（仅用于头像展示）</label>
+								<input
+									type="email"
+									name="author_email"
+									id="commentAuthorEmail"
+									placeholder="name@domain.com"
+									class="comment-input"
+								/>
+							</div>
+							<div>
+								<label for="commentAuthorUrl" class="comment-field-label">个人主页（可选）</label>
+								<input
+									type="url"
+									name="author_url"
+									id="commentAuthorUrl"
+									placeholder="https://..."
+									class="comment-input"
+								/>
+							</div>
+						</div>
+
+						<div class="comment-textarea-wrap">
+							<textarea
+								name="content"
+								id="commentContent"
+								rows={3}
+								placeholder="撰写友善的评论内容... 支持跨源同步提交至动态主站"
+								required
+								class="comment-textarea"
+							></textarea>
+						</div>
+
+						<div class="comment-submit-row">
+							<div
+								id="commentTurnstileContainer"
+								class="comment-turnstile-box"
+								data-sitekey={localCommentsConfig.turnstileSiteKey}
+								data-action="comment"
+							></div>
+
+							<div class="comment-submit-right">
+								<span id="turnstileStatusText" class="comment-turnstile-status">
+									<BlogIcon name="spinner" class="icon-spin" /> <span>人机验证加载中...</span>
+								</span>
+								<button type="submit" id="commentSubmitBtn" class="comment-submit-btn expand-animation">
+									<BlogIcon name="paper-plane" />
+									<span>发送评论</span>
+								</button>
+							</div>
+						</div>
+					</form>
+				</div>
+
+				<div id="commentsList" class="comments-tree-list">
+					<div class="comments-empty-state">正在同步评论讨论数据...</div>
+				</div>
+			</section>
+		</div>
+
+		{siteConfig.toc.enable && (
+			<aside class="toc-sidebar onload-animation" aria-label="文章目录" id="toc">
+				<div class="toc-card">
+					<h3 class="toc-title">
+						<BlogIcon name="list" />
+						<span>文章目录</span>
+					</h3>
+					{tocItems.length === 0 ? (
+						<p class="toc-empty-hint">本文暂无章节标题</p>
+					) : (
+						<div class="toc-nav-wrap">
+							<div class="toc-sliding-indicator" data-toc-indicator aria-hidden="true"></div>
+							<ul class="toc-nav-list">
+								{tocItems.map((h) => {
+									if (h.depth === 2) h2Counter++;
+									return (
+										<li>
+											<a
+												href={`#${h.slug}`}
+												class:list={["toc-link", { "is-sub-heading": h.depth === 3 }]}
+												data-toc-link
+											>
+												{h.depth === 2 ? (
+													<span class="toc-num-badge">{h2Counter}</span>
+												) : (
+													<span class="toc-dot-marker" aria-hidden="true"></span>
+												)}
+												<span class="toc-link-text">{h.text}</span>
+											</a>
+										</li>
+									);
+								})}
+							</ul>
+						</div>
+					)}
+				</div>
+			</aside>
+		)}
+	</div>
 </MainGridLayout>

@@ -1,5 +1,10 @@
 @tailwind components;
 
+html,
+body {
+    font-family: 'MiSans L3', 'MiSans', 'HarmonyOS Sans', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
 @layer components {
     html.is-rainbow-mode .card-base {
         background-color: var(--card-bg);
@@ -11,15 +16,25 @@
 
     .card-base {
         @apply rounded-[var(--radius-large)] overflow-hidden bg-[var(--card-bg)] transition;
-        @apply border border-black/5 dark:border-white/10;
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--glass-shadow);
     }
     .card-glass {
-        @apply bg-[var(--card-bg)] border border-black/10 dark:border-white/10 backdrop-blur-md;
-        -webkit-backdrop-filter: blur(12px);
+        @apply bg-[var(--glass-bg)] backdrop-blur-xl;
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--glass-shadow);
     }
 
     .float-panel {
-        @apply top-[5.25rem] rounded-[var(--radius-large)] overflow-hidden bg-[var(--float-panel-bg)] transition shadow-xl dark:shadow-none;
+        @apply top-[5.25rem] rounded-[var(--radius-large)] overflow-hidden bg-[var(--float-panel-bg)] transition;
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--glass-shadow-hover);
     }
 
     .float-panel-closed {
@@ -198,4 +213,13 @@
 
 #go-to-comments-btn {
     bottom: 14.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        will-change: auto !important;
+    }
 }

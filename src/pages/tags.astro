@@ -1,0 +1,35 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getTagList } from "@utils/content-utils";
+
+const tags = (await getTagList()).sort((a, b) => b.count - a.count);
+---
+<MainGridLayout title="标签热度墙" description={`探索由 ${tags.length} 个技术与灵感标签编织的知识网络`}>
+	<div class="reading-page-container">
+		<div class="reading-page-header onload-animation">
+			<h1 class="reading-page-title">
+				<span class="title-highlight">全站标签热度墙</span>
+			</h1>
+			<p class="reading-page-subtitle">
+				探索由 {tags.length} 个技术与灵感标签编织的知识网络
+			</p>
+		</div>
+
+		<div class="side-card tags-cloud-card onload-animation">
+			<div class="tags-cloud-wrap">
+				{tags.map((t) => {
+					const tierClass =
+						t.count >= 5 ? "tag-tier-lg" : t.count >= 3 ? "tag-tier-md" : "";
+					return (
+						<span class:list={["tag-pill-link expand-animation", tierClass]}>
+							<a href={`/search?tag=${encodeURIComponent(t.name)}`} class="tag-pill-anchor">
+								<span class="tag-pill-name">#{t.name}</span>
+								<span class="tag-count">({t.count})</span>
+							</a>
+						</span>
+					);
+				})}
+			</div>
+		</div>
+	</div>
+</MainGridLayout>

@@ -1,25 +1,131 @@
 ---
-
 import { getEntry, render } from "astro:content";
+import BlogIcon from "@components/misc/BlogIcon.astro";
 import Markdown from "@components/misc/Markdown.astro";
-import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
+import siteMeta from "../data/site-meta.json";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 
 const aboutPost = await getEntry("spec", "about");
-
 if (!aboutPost) {
 	throw new Error("About page content not found");
 }
-
 const { Content } = await render(aboutPost);
+
+const rawAuthor = String(siteMeta.site_author || "").trim();
+const siteAuthor = !rawAuthor || /blym/i.test(rawAuthor) ? "白鹿原嚒" : rawAuthor;
+const siteBio = String(
+	siteMeta.bio || "尚未决定清与浊的心，是否能成为自己的眼睛？",
+);
+const rawAvatar = String(siteMeta.avatar || "").trim();
+const siteAvatar = /^https?:\/\//i.test(rawAvatar)
+	? rawAvatar
+	: "https://q.qlogo.cn/headimg_dl?dst_uin=2724008496&spec=640&img_type=jpg";
 ---
-<MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
-    <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
-        <div class="card-base z-10 px-9 py-6 relative w-full ">
-            <Markdown class="mt-2">
-                <Content />
-            </Markdown>
-        </div>
-    </div>
+<MainGridLayout title="关于与友链" description="关于白鹿原嚒以及互联网友链矩阵">
+	<div class="page-wrapper about-container">
+		<section class="side-card about-hero-card onload-animation">
+			<div class="profile-avatar-wrap">
+				<img
+					src={siteAvatar}
+					alt={siteAuthor}
+					class="profile-avatar"
+					width="108"
+					height="108"
+					loading="lazy"
+				/>
+				<span class="profile-status-dot"></span>
+			</div>
+
+			<h1 class="about-hero-heading">
+				你好，我是 <span class="title-highlight">{siteAuthor}</span>
+			</h1>
+			<p class="about-hero-bio">{siteBio}</p>
+
+			<div class="profile-socials about-socials-row">
+				<a
+					href="https://github.com/COLDESTBOW30654"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="social-icon-btn expand-animation"
+					title="GitHub"
+				>
+					<BlogIcon name="github" />
+				</a>
+				<a
+					href="https://qm.qq.com/q/3ZqU7ATbNC"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="social-icon-btn expand-animation"
+					title="加入官方 QQ 群聊"
+				>
+					<BlogIcon name="qq" />
+				</a>
+				<a
+					href="mailto:admin@blym.top"
+					class="social-icon-btn expand-animation"
+					title="发送邮件"
+				>
+					<BlogIcon name="envelope" />
+				</a>
+				<a
+					href="https://blym.top"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="social-icon-btn expand-animation"
+					title="白鹿原嚒主站"
+				>
+					<BlogIcon name="globe" />
+				</a>
+			</div>
+		</section>
+
+		<section class="side-card onload-animation about-prose-card">
+			<div class="about-prose-header">
+				<h2 class="side-card-title">
+					<BlogIcon name="layer-group" />
+					<span>数字花园自述</span>
+				</h2>
+			</div>
+			<div class="prose-content prose max-w-none" id="aboutProse">
+				<Markdown>
+					<Content />
+				</Markdown>
+			</div>
+		</section>
+
+		<section class="side-card onload-animation about-friends-card">
+			<div class="about-friends-head">
+				<h2 class="side-card-title">
+					<BlogIcon name="link" />
+					<span>友情链接矩阵</span>
+				</h2>
+				<a
+					href="https://blym.top/friend-links/"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="btn btn-outline btn-sm btn-pill"
+				>
+					<BlogIcon name="paper-plane" />
+					<span>申请友链</span>
+				</a>
+			</div>
+
+			<div id="friendLinksGrid" class="friend-links-grid">
+				<div class="friend-links-loading">
+					<BlogIcon name="spinner" class="icon-spin" />
+					<span>正在加载友情链接...</span>
+				</div>
+			</div>
+		</section>
+
+		<section class="side-card onload-animation">
+			<h2 class="side-card-title">
+				<BlogIcon name="heart" />
+				<span>建站致谢</span>
+			</h2>
+			<p class="about-thanks-text">
+				本项目在视觉语言与阅读交互体验上延续 <strong>Misthaven</strong> Liquid Glass 设计规范，并与动态源站 <strong>blog.blym.top</strong> 保持内容、样式与安全签名同源。感谢每一位来到这里阅读与交流的朋友。
+			</p>
+		</section>
+	</div>
 </MainGridLayout>

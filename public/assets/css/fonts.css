@@ -1,0 +1,14 @@
+/**
+ * MiSans 现代化字体库定义 (MiSans WebFonts)
+ * 路径: blog/assets/css/fonts.css
+ * 采用小米官方高速 WebFont CDN (全字重 300~700 简体中文 + 拉丁字母)
+ */
+
+@import url('https://font.sec.miui.com/font/css?family=MiSans:300,400,500,600,700:Chinese_Simplify,Latin&display=swap');
+
+:root {
+  --font-family: 'MiSans L3', 'MiSans', 'HarmonyOS Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-primary: 'MiSans L3', 'MiSans', 'HarmonyOS Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-family-base: 'MiSans L3', 'MiSans', 'HarmonyOS Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-family-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}

@@ -1,65 +1,105 @@
 ---
-import { execSync } from "node:child_process";
-import { licenseConfig, profileConfig } from "../config";
-import { url } from "../utils/url-utils";
+import BlogIcon from "./misc/BlogIcon.astro";
+import siteMeta from "../data/site-meta.json";
 
 const currentYear = new Date().getFullYear();
-
-let commitHash = "unknown";
-let buildDate = "unknown";
-
-try {
-	commitHash = execSync("git rev-parse --short=7 HEAD").toString().trim();
-
-	const date = new Date();
-	const parts = new Intl.DateTimeFormat("zh-CN", {
-		timeZone: "Asia/Shanghai",
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-		hour: "2-digit",
-		minute: "2-digit",
-		second: "2-digit",
-		hour12: false,
-	}).formatToParts(date);
-	const year = parts.find((p) => p.type === "year")?.value ?? "0000";
-	const month = parts.find((p) => p.type === "month")?.value ?? "00";
-	const day = parts.find((p) => p.type === "day")?.value ?? "00";
-	const hours = parts.find((p) => p.type === "hour")?.value ?? "00";
-	const minutes = parts.find((p) => p.type === "minute")?.value ?? "00";
-	const seconds = parts.find((p) => p.type === "second")?.value ?? "00";
-	buildDate = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-} catch (e) {
-	console.warn("Failed to get git info", e);
-}
+const rawSiteName = String(siteMeta.site_subtitle || siteMeta.site_name || "").trim();
+const footerSiteName =
+	!rawSiteName || /blym/i.test(rawSiteName)
+		? "白鹿原嚒的博客"
+		: rawSiteName === "白鹿原嚒"
+			? "白鹿原嚒的博客"
+			: rawSiteName;
 ---
+<footer class="site-footer" id="site-footer">
+	<div class="footer-inner">
+		<div class="footer-top-grid">
+			<div class="footer-brand-col">
+				<div class="footer-brand-row">
+					<span class="footer-brand-icon" aria-hidden="true">
+						<BlogIcon name="seedling" />
+					</span>
+					<span class="footer-brand">{footerSiteName}</span>
+				</div>
+				<p class="footer-desc">
+					探索数字花园、Web 前端交互美学、全栈架构实战与极客生活记录。静态镜像与动态主站保持实时内容、评论与样式同源。
+				</p>
+				<div class="footer-badges" aria-label="站点技术与安全标识">
+					<span class="footer-badge-pill">
+						<BlogIcon name="code" />
+						<span>Misthaven Liquid Glass</span>
+					</span>
+					<span class="footer-badge-pill">
+						<BlogIcon name="shield" />
+						<span>Turnstile + SRI 防篡改</span>
+					</span>
+					<span class="footer-badge-pill">
+						<BlogIcon name="git-branch" />
+						<span>静动双线同步</span>
+					</span>
+				</div>
+			</div>
 
-<div class="transition border-t border-black/10 dark:border-white/15 my-10 border-dashed mx-4 md:mx-32"></div>
-<div class="card-base w-fit mx-auto rounded-xl mt-4 mb-4">
-    <div class="transition text-50 text-sm text-center p-6">
-        &copy; <span id="copyright-year">{currentYear}</span>
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://space.bilibili.com/3546562022083097"> {profileConfig.name} </a>
-        {licenseConfig.enable && (
-            <>，采用
-            <a class="transition link text-[var(--primary)] font-medium" target="_blank" href={licenseConfig.url}>{licenseConfig.name}</a> 许可</>
-        )}
-        <br>
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href={url('rss.xml')}>RSS</a> /
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href={url('sitemap-index.xml')}>网站地图</a>
-        <br>
-        由
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://astro.build">Astro</a> 和
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://github.com/saicaca/fuwari">Fuwari</a> 强力驱动
-        <br>
-        本网站代码
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://github.com/COLDESTBOW30654/myblog">已开源</a>
-        <a class="transition text-black/30 dark:text-white/30 hover:text-[var(--primary)] text-xs ml-1" target="_blank" href={`https://github.com/COLDESTBOW30654/myblog/commit/${commitHash}`}>({commitHash} @ {buildDate})</a>
-        <br>
-        <div class="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-neutral-400">
-            <span>总访问 <span id="footer_busuanzi_site_pv">-</span> 次</span>
-            <span>今日访问 <span id="footer_busuanzi_today_pv">-</span> 次</span>
-            <span>总访客 <span id="footer_busuanzi_site_uv">-</span> 人</span>
-            <span>今日访客 <span id="footer_busuanzi_today_uv">-</span> 人</span>
-        </div>
-    </div>
-</div>
+			<div class="footer-nav-grid" aria-label="页脚导航">
+				<div class="footer-nav-col">
+					<h3 class="footer-nav-heading">内容浏览</h3>
+					<nav class="footer-links">
+						<a href="/" class="footer-nav-link expand-animation">首页动态</a>
+						<a href="/archive" class="footer-nav-link expand-animation">时光归档</a>
+						<a href="/categories" class="footer-nav-link expand-animation">专题分类</a>
+						<a href="/tags" class="footer-nav-link expand-animation">标签热墙</a>
+					</nav>
+				</div>
+				<div class="footer-nav-col">
+					<h3 class="footer-nav-heading">站点生态</h3>
+					<nav class="footer-links">
+						<a href="/gallery" class="footer-nav-link expand-animation">光影图库</a>
+						<a href="/about" class="footer-nav-link expand-animation">关于与友链</a>
+						<a
+							href="/rss.xml"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="footer-nav-link footer-rss-link expand-animation"
+						>
+							<BlogIcon name="rss" /> <span>RSS 订阅</span>
+						</a>
+						<a
+							href="https://blog.blym.top"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="footer-nav-link expand-animation"
+						>
+							<BlogIcon name="globe" /> <span>主站动态源</span>
+						</a>
+					</nav>
+				</div>
+			</div>
+		</div>
+
+		<div class="footer-bottom-bar">
+			<p class="footer-copyright">
+				© {currentYear} 白鹿原嚒 · 基于 Astro 静态构建与 Misthaven Liquid Glass 设计系统构建
+			</p>
+			<div class="footer-bottom-actions">
+				<a
+					href="https://blym.top/friend-links/"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="footer-mini-link"
+				>
+					友链申请
+				</a>
+				<span class="footer-sep" aria-hidden="true">·</span>
+				<button
+					type="button"
+					class="footer-top-btn"
+					data-action="scroll-to-top"
+					title="回到顶部"
+				>
+					<BlogIcon name="chevron-up" />
+					<span>回到顶部</span>
+				</button>
+			</div>
+		</div>
+	</div>
+</footer>

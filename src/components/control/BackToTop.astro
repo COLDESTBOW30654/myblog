@@ -2,75 +2,161 @@
 import { Icon } from "astro-icon/components";
 ---
 
-<div style="position: fixed; right: 0; top: 0; width: 80px; height: 300px; pointer-events: none; z-index: 49;">
-    <div id="go-to-comments-btn" class="btn-float" style="position: fixed; bottom: 170px; right: 16px; width: 60px; height: 60px; background: var(--card-bg); color: var(--primary); border: 2px solid var(--primary); border-radius: 16px; display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto;" onclick="goToComments()">
-        <Icon name="material-symbols:chat-rounded" style="font-size: 28px;"></Icon>
-    </div>
-    <div id="back-to-top-btn" class="btn-float" style="position: fixed; bottom: 100px; right: 16px; width: 60px; height: 60px; background: var(--card-bg); color: var(--primary); border: 2px solid var(--primary); border-radius: 16px; display: none; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto;" onclick="backToTop()">
-        <Icon name="material-symbols:keyboard-arrow-up-rounded" style="font-size: 28px;"></Icon>
-    </div>
+<div class="floating-controls-wrap" aria-label="快捷导航操作">
+    <button
+        type="button"
+        id="go-to-comments-btn"
+        class="btn-float btn-float-comments"
+        aria-label="跳转到评论区"
+        title="跳转到评论区"
+    >
+        <Icon name="material-symbols:chat-rounded" class="btn-float-icon" />
+    </button>
+    <button
+        type="button"
+        id="back-to-top-btn"
+        class="btn-float btn-float-top"
+        aria-label="返回顶部"
+        title="返回顶部"
+    >
+        <Icon name="material-symbols:keyboard-arrow-up-rounded" class="btn-float-icon" />
+    </button>
 </div>
 
 <style is:global>
+.floating-controls-wrap {
+    position: fixed;
+    right: 0;
+    top: 0;
+    width: 5rem;
+    height: 18.75rem;
+    pointer-events: none;
+    z-index: 49;
+}
+
+.btn-float {
+    position: fixed;
+    right: 1rem;
+    width: 3.75rem;
+    height: 3.75rem;
+    background: var(--card-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    color: var(--primary);
+    border: 2px solid var(--primary);
+    border-radius: 1rem;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: var(--glass-shadow);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+}
+
+.btn-float:hover {
+    transform: translateY(-2px);
+}
+
+.btn-float:active {
+    transform: scale(0.94);
+}
+
+.btn-float-comments {
+    bottom: 10.625rem;
+}
+
+.btn-float-top {
+    bottom: 6.25rem;
+}
+
+.btn-float-icon {
+    font-size: 1.75rem;
+}
+
 @media (max-width: 640px) {
     .btn-float {
-        width: 48px !important;
-        height: 48px !important;
+        width: 3rem;
+        height: 3rem;
     }
-    .btn-float svg {
-        font-size: 24px !important;
+    .btn-float svg,
+    .btn-float-icon {
+        font-size: 1.5rem;
     }
 }
 </style>
 
-<script is:raw is:inline>
-function backToTop() {
-    window.scroll({ top: 0, behavior: 'smooth' });
-}
-
-function goToComments() {
-    const comments = document.getElementById('giscus-container');
-    if (comments) {
-        comments.scrollIntoView({ behavior: 'smooth' });
+<script is:inline>
+(function () {
+    function backToTop() {
+        window.scroll({ top: 0, behavior: 'smooth' });
     }
-}
 
-function updateButtons() {
-    const isArticlePage = window.location.pathname.startsWith('/posts/');
-    const goToCommentsBtn = document.getElementById('go-to-comments-btn');
-    const backToTopBtn = document.getElementById('back-to-top-btn');
-    const scrollY = window.scrollY || window.pageYOffset;
-    
-    if (goToCommentsBtn && backToTopBtn) {
-        if (isArticlePage) {
-            goToCommentsBtn.style.display = 'flex';
-            backToTopBtn.style.display = 'flex';
-        } else {
-            goToCommentsBtn.style.display = 'none';
-            if (scrollY > 300) {
+    function goToComments() {
+        const comments = document.getElementById('local-comments') || document.getElementById('comments');
+        if (comments) {
+            comments.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    function updateButtons() {
+        const isArticlePage = window.location.pathname.includes('/posts/');
+        const goToCommentsBtn = document.getElementById('go-to-comments-btn');
+        const backToTopBtn = document.getElementById('back-to-top-btn');
+        const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+
+        if (goToCommentsBtn && backToTopBtn) {
+            const hasComments = !!(document.getElementById('local-comments') || document.getElementById('comments'));
+            if (isArticlePage && hasComments) {
+                goToCommentsBtn.style.display = 'flex';
                 backToTopBtn.style.display = 'flex';
             } else {
-                backToTopBtn.style.display = 'none';
+                goToCommentsBtn.style.display = 'none';
+                backToTopBtn.style.display = scrollY > 300 ? 'flex' : 'none';
             }
         }
     }
-}
 
-function init() {
-    updateButtons();
-    window.addEventListener('scroll', updateButtons, { passive: true });
-    window.addEventListener('resize', updateButtons);
-    
-    if (typeof Swup !== 'undefined') {
-        document.addEventListener('swup:navigate', updateButtons);
-    } else {
-        window.addEventListener('popstate', updateButtons);
+    function bindActions() {
+        const goToCommentsBtn = document.getElementById('go-to-comments-btn');
+        const backToTopBtn = document.getElementById('back-to-top-btn');
+        if (goToCommentsBtn && !goToCommentsBtn.dataset.bound) {
+            goToCommentsBtn.addEventListener('click', goToComments);
+            goToCommentsBtn.dataset.bound = '1';
+        }
+        if (backToTopBtn && !backToTopBtn.dataset.bound) {
+            backToTopBtn.addEventListener('click', backToTop);
+            backToTopBtn.dataset.bound = '1';
+        }
     }
-}
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-} else {
-    init();
-}
+    function init() {
+        bindActions();
+        updateButtons();
+        window.addEventListener('scroll', updateButtons, { passive: true });
+        window.addEventListener('resize', updateButtons, { passive: true });
+        window.addEventListener('popstate', updateButtons);
+
+        const hookSwup = () => {
+            if (window.swup && window.swup.hooks) {
+                window.swup.hooks.on('page:view', () => {
+                    bindActions();
+                    updateButtons();
+                });
+            }
+        };
+
+        if (window.swup && window.swup.hooks) {
+            hookSwup();
+        } else {
+            document.addEventListener('swup:enable', hookSwup);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+        init();
+    }
+})();
 </script>

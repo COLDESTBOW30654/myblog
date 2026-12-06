@@ -1,0 +1,151 @@
+---
+import BlogIcon from "@components/misc/BlogIcon.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import galleryRaw from "../data/gallery.json";
+
+interface GalleryItem {
+	id: number;
+	album: string;
+	title: string;
+	description?: string;
+	image_url: string;
+	thumb_url?: string;
+	width?: number;
+	height?: number;
+	taken_at?: string | null;
+	sort_order?: number;
+	is_featured?: boolean | number;
+	status?: string;
+}
+
+const rawData = galleryRaw as
+	| { albums?: string[]; items?: GalleryItem[] }
+	| GalleryItem[];
+const rawItems: GalleryItem[] = Array.isArray(rawData)
+	? rawData
+	: Array.isArray(rawData.items)
+		? rawData.items
+		: [];
+
+const items = rawItems
+	.filter((item) => item && item.status !== "hidden" && item.image_url)
+	.sort((a, b) => {
+		const featA = Number(Boolean(a.is_featured));
+		const featB = Number(Boolean(b.is_featured));
+		if (featA !== featB) return featB - featA;
+		return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+	});
+
+const declaredAlbums =
+	!Array.isArray(rawData) && Array.isArray(rawData.albums)
+		? rawData.albums
+		: [];
+const albums = Array.from(
+	new Set([
+		...declaredAlbums.filter(Boolean),
+		...items.map((item) => item.album).filter(Boolean),
+	]),
+);
+
+const albumCounts: Record<string, number> = {};
+for (const item of items) {
+	const key = item.album || "未分组";
+	albumCounts[key] = (albumCounts[key] || 0) + 1;
+}
+
+function formatTakenAt(val?: string | null): string {
+	return val ? String(val).slice(0, 10) : "";
+}
+---
+<MainGridLayout title="光影图库" description="白鹿原嚒的摄影与日常瞬间图库">
+	<div class="page-wrapper" aria-labelledby="galleryTitle">
+		<section class="gallery-header-card onload-animation" aria-labelledby="galleryTitle">
+			<div>
+				<h1 id="galleryTitle" class="archive-page-title">
+					<BlogIcon name="image" />
+					<span>光影图库</span>
+				</h1>
+				<p class="hero-desc">
+					记录日常摄影碎片、桌面构建与设计灵感 · 共收录 {items.length} 张影集作品
+				</p>
+			</div>
+		</section>
+
+		<nav
+			class="gallery-filter-pills onload-animation"
+			id="staticGalleryFilters"
+			aria-label="相册分组筛选"
+		>
+			<button
+				type="button"
+				class="gallery-pill active"
+				data-album="all"
+				aria-pressed="true"
+			>
+				全部图集 ({items.length})
+			</button>
+			{albums.map((alb) => (
+				<button
+					type="button"
+					class="gallery-pill"
+					data-album={alb}
+					aria-pressed="false"
+				>
+					{alb} ({albumCounts[alb] || 0})
+				</button>
+			))}
+		</nav>
+
+		{items.length === 0 ? (
+			<div class="side-card onload-animation gallery-empty-card">
+				<div class="gallery-empty-icon"><BlogIcon name="image" /></div>
+				<h2 class="gallery-empty-title">当前相册暂无公开图片</h2>
+				<p class="gallery-empty-desc">博主正在整理精选图片中，敬请期待。</p>
+			</div>
+		) : (
+			<section class="gallery-grid onload-animation" id="staticGalleryGrid" aria-label="图片列表">
+				{items.map((img) => {
+					const title = img.title || "未命名作品";
+					const thumb = img.thumb_url || img.image_url;
+					const taken = formatTakenAt(img.taken_at);
+					return (
+						<article class="gallery-card" data-album={img.album || "未分组"}>
+							<div
+								class="gallery-thumb-wrap"
+								data-lightbox-src={img.image_url}
+								data-lightbox-title={title}
+								data-lightbox-desc={img.description || ""}
+								role="button"
+								tabindex="0"
+								aria-label={`放大查看 ${title}`}
+							>
+								<img
+									src={thumb}
+									alt={title}
+									class="gallery-img"
+									width={img.width || 480}
+									height={img.height || 300}
+									loading="lazy"
+									decoding="async"
+								/>
+								{Boolean(img.is_featured) && (
+									<span class="gallery-featured-badge" title="精选作品">
+										<BlogIcon name="sparkles" /> 精选
+									</span>
+								)}
+							</div>
+							<div class="gallery-meta">
+								<h2 class="gallery-item-title">{title}</h2>
+								{img.description && <p class="gallery-item-desc">{img.description}</p>}
+								<div class="gallery-item-foot">
+									<span>{img.album || "未分组"}</span>
+									{taken && <time datetime={taken}>{taken}</time>}
+								</div>
+							</div>
+						</article>
+					);
+				})}
+			</section>
+		)}
+	</div>
+</MainGridLayout>

@@ -1,14 +1,65 @@
 ---
-import ArchivePanel from "@components/ArchivePanel.svelte";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import BlogIcon from "@components/misc/BlogIcon.astro";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedPostsList } from "../utils/content-utils";
+import { getPostUrlBySlug } from "../utils/url-utils";
 
-const sortedPostsList = await getSortedPostsList();
+const allPosts = await getSortedPostsList();
+
+const archives: Record<string, typeof allPosts> = {};
+for (const post of allPosts) {
+	const yr = String(new Date(post.data.published).getFullYear());
+	if (!archives[yr]) archives[yr] = [];
+	archives[yr].push(post);
+}
+const years = Object.keys(archives).sort((a, b) => Number(b) - Number(a));
 ---
+<MainGridLayout title="文章时间线归档" description={`共记录了 ${allPosts.length} 篇文章`}>
+	<div class="reading-page-container">
+		<div class="reading-page-header">
+			<h1 class="reading-page-title">
+				<span class="title-highlight">文章时光轴归档</span>
+			</h1>
+			<p class="reading-page-subtitle">
+				共记录了 {allPosts.length} 篇思考、架构与生活随笔
+			</p>
+		</div>
 
-<MainGridLayout title={i18n(I18nKey.archive)}>
-    <ArchivePanel sortedPosts={sortedPostsList} client:only="svelte"></ArchivePanel>
+		<div class="archive-timeline" id="archiveTimelineRoot">
+			{years.map((year) => (
+				<section class="archive-year-section onload-animation">
+					<h2 class="archive-year-heading">
+						<BlogIcon name="calendar" />
+						<span>{year}</span>
+						<span class="archive-year-count">({archives[year].length} 篇)</span>
+					</h2>
+
+					<div class="archive-year-list">
+						{archives[year].map((item) => {
+							const dateStr = new Date(item.data.published).toISOString().slice(5, 10);
+							const tagsStr = Array.isArray(item.data.tags) ? item.data.tags.join("|") : "";
+							return (
+								<div
+									class="archive-item-row"
+									data-category={item.data.category || ""}
+									data-tags={tagsStr}
+								>
+									<span class="archive-item-dot" aria-hidden="true"></span>
+									<time class="archive-item-date">{dateStr}</time>
+									<a href={getPostUrlBySlug(item.slug)} class="archive-item-link">
+										{item.data.title}
+									</a>
+									<div class="archive-item-meta">
+										{item.data.category && (
+											<span class="archive-cat-pill">{item.data.category}</span>
+										)}
+									</div>
+								</div>
+							);
+						})}
+					</div>
+				</section>
+			))}
+		</div>
+	</div>
 </MainGridLayout>
-

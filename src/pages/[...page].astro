@@ -1,23 +1,108 @@
 ---
 import type { GetStaticPaths } from "astro";
+import BlogIcon from "../components/misc/BlogIcon.astro";
 import Pagination from "../components/control/Pagination.astro";
 import PostPage from "../components/PostPage.astro";
+import SideBar from "../components/widget/SideBar.astro";
 import { PAGE_SIZE } from "../constants/constants";
+import siteMeta from "../data/site-meta.json";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
-import { getSortedPosts } from "../utils/content-utils";
+import { getCategoryList, getSortedPosts } from "../utils/content-utils";
 
 export const getStaticPaths = (async ({ paginate }) => {
 	const allBlogPosts = await getSortedPosts();
 	return paginate(allBlogPosts, { pageSize: PAGE_SIZE });
 }) satisfies GetStaticPaths;
-// https://github.com/withastro/astro/issues/6507#issuecomment-1489916992
 
 const { page } = Astro.props;
+const categories = await getCategoryList();
 
-const len = page.data.length;
+const rawAuthor = String(siteMeta.site_author || "").trim();
+const siteAuthor = !rawAuthor || /blym/i.test(rawAuthor) ? "白鹿原嚒" : rawAuthor;
+const mobileBio = String(
+	siteMeta.bio || "尚未决定清与浊的心，是否能成为自己的眼睛？",
+);
+const rawAvatar = String(siteMeta.avatar || "").trim();
+const mobileAvatar = /^https?:\/\//i.test(rawAvatar)
+	? rawAvatar
+	: "https://q.qlogo.cn/headimg_dl?dst_uin=2724008496&spec=640&img_type=jpg";
 ---
-
 <MainGridLayout>
-    <PostPage page={page}></PostPage>
-    <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${(len)*50}ms)`}></Pagination>
+	<!-- 1. Misthaven Hero Section -->
+	<section class="hero-section onload-animation" id="hero-banner">
+		<div class="hero-content">
+			<h1 class="hero-title">
+				<span class="title-highlight">白鹿原嚒的数字花园</span>
+			</h1>
+			<p class="hero-subtitle">探索 Web 前端架构、极简美学与全栈极客生活</p>
+			<p class="hero-desc">
+				记录现代 Web 技术演进与架构设计，在代码、设计与文字之间寻找宁静与力量。<br />
+				兼顾极致性能、全链路安全防护与毫秒级边缘加速体验。
+			</p>
+		</div>
+	</section>
+
+	<!-- 1.5 移动端紧凑博主简介条 -->
+	<section class="mobile-profile-strip onload-animation" aria-label="博主简介">
+		<a href="/about" class="mobile-profile-avatar-link">
+			<img
+				src={mobileAvatar}
+				alt={siteAuthor}
+				class="mobile-profile-avatar"
+				width="46"
+				height="46"
+				loading="lazy"
+			/>
+			<span class="profile-status-dot" aria-hidden="true"></span>
+		</a>
+		<div class="mobile-profile-info">
+			<div class="mobile-profile-top">
+				<span class="mobile-profile-name">{siteAuthor}</span>
+				<span class="mobile-profile-count">{page.total} 篇文章</span>
+			</div>
+			<p class="mobile-profile-bio">{mobileBio}</p>
+		</div>
+		<a href="/about" class="mobile-profile-more" aria-label="关于博主与友链">
+			<BlogIcon name="chevron-right" />
+		</a>
+	</section>
+
+	<!-- 2. 分类快捷胶囊栏 -->
+	{categories.length > 0 && (
+		<nav class="category-filter-bar onload-animation" aria-label="文章分类导航">
+			<a href="/" class="cat-chip expand-animation active">
+				<BlogIcon name="layer-group" /> <span>全部专栏</span>
+			</a>
+			{categories.map((c) => (
+				<a href={c.url} class="cat-chip expand-animation">
+					<BlogIcon name="folder" /> <span>{c.name}</span>
+				</a>
+			))}
+		</nav>
+	)}
+
+	<!-- 3. 主体双栏布局 -->
+	<div class="main-content-layout">
+		<div class="post-stream-container">
+			<div class="stream-toolbar">
+				<div class="stream-toolbar-left">
+					<span class="stream-heading-label">最新文章动态</span>
+					<span class="stream-count-badge">共 {page.total} 篇</span>
+				</div>
+				<div class="stream-toolbar-right">
+					<a href="/archive" class="sort-tab active">
+						<BlogIcon name="history" /> 归档时间线
+					</a>
+					<a href="/search" class="sort-tab">
+						<BlogIcon name="search" /> 全站检索
+					</a>
+				</div>
+			</div>
+
+			<PostPage page={page} />
+			<Pagination page={page} class="onload-animation" />
+		</div>
+
+		<SideBar />
+	</div>
 </MainGridLayout>

@@ -1,0 +1,52 @@
+{
+  "site_name": "白鹿原嚒",
+  "site_subtitle": "白鹿原嚒的博客",
+  "site_author": "白鹿原嚒",
+  "site_desc": "尚未决定清与浊的心，是否能成为自己的眼睛？",
+  "bio": "尚未决定清与浊的心，是否能成为自己的眼睛？",
+  "avatar": "https://q.qlogo.cn/headimg_dl?dst_uin=2724008496&spec=640&img_type=jpg",
+  "domain_switcher": [
+    {
+      "label": "主站",
+      "domain": "blog.blym.top",
+      "url": "https://blog.blym.top",
+      "primary": true
+    },
+    {
+      "label": "主站",
+      "domain": "blog.119567.xyz",
+      "url": "https://blog.119567.xyz",
+      "primary": true
+    },
+    {
+      "label": "备用",
+      "domain": "hengduan.dpdns.org",
+      "url": "https://hengduan.dpdns.org",
+      "primary": false
+    },
+    {
+      "label": "备用",
+      "domain": "hengduan.de5.net",
+      "url": "https://hengduan.de5.net",
+      "primary": false
+    }
+  ],
+  "social_links": [
+    {
+      "name": "GitHub",
+      "url": "https://github.com/COLDESTBOW30654",
+      "icon": "fa6-brands:github"
+    },
+    {
+      "name": "Gitee",
+      "url": "https://gitee.com/coldestbow30654",
+      "icon": "custom:gitee"
+    },
+    {
+      "name": "Bilibili",
+      "url": "https://space.bilibili.com/3546562022083097",
+      "icon": "fa6-brands:bilibili"
+    }
+  ],
+  "updated_at": "2026-12-05T17:20:00+08:00"
+}

@@ -1,141 +1,89 @@
 ---
-import { Icon } from "astro-icon/components";
-import { navBarConfig, siteConfig } from "../config";
-import { LinkPresets } from "../constants/link-presets";
-import { LinkPreset, type NavBarLink } from "../types/config";
-import { url } from "../utils/url-utils";
-import LightDarkSwitch from "./LightDarkSwitch.svelte";
-import Search from "./Search.svelte";
-import DisplaySettings from "./widget/DisplaySettings.svelte";
-import NavMenuPanel from "./widget/NavMenuPanel.astro";
+import BlogIcon from "./misc/BlogIcon.astro";
+import siteMeta from "../data/site-meta.json";
 
-const className = Astro.props.class;
+const rawSiteName = String(siteMeta.site_subtitle || siteMeta.site_name || "").trim();
+const siteName =
+	!rawSiteName || /blym/i.test(rawSiteName)
+		? "白鹿原嚒的博客"
+		: rawSiteName === "白鹿原嚒"
+			? "白鹿原嚒的博客"
+			: rawSiteName;
 
-let links: NavBarLink[] = navBarConfig.links.map(
-	(item: NavBarLink | LinkPreset): NavBarLink => {
-		if (typeof item === "number") {
-			return LinkPresets[item];
-		}
-		return item;
-	},
-);
+const pathNow = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const isHomeActive = pathNow === "/" || /^\/\d+$/.test(pathNow);
+const isArchiveActive = pathNow.startsWith("/archive");
+const isCatActive = pathNow.startsWith("/categories");
+const isTagActive = pathNow.startsWith("/tags");
+const isGalleryActive = pathNow.startsWith("/gallery");
+const isAboutActive = pathNow.startsWith("/about");
 ---
-<div id="navbar" class="z-50 onload-animation fixed left-0 right-0 top-0 w-full">
-    <div class="absolute h-8 left-0 right-0 -top-8 bg-[var(--card-bg)] transition"></div> <!-- used for onload animation -->
-    <div class:list={[
-        className,
-        "card-base !overflow-visible max-w-[var(--page-width)] h-[4.5rem] !rounded-t-none mx-auto flex items-center justify-between px-4 card-glass border-t-0"]}>
-        <a href={url('/')} class="btn-plain scale-animation rounded-lg h-[3.25rem] px-5 font-bold active:scale-95">
-            <div class="flex flex-row text-[var(--primary)] items-center text-md">
-                <Icon name="material-symbols:home-outline-rounded" class="text-[1.75rem] mb-1 mr-2" />
-                {siteConfig.title}
-            </div>
-        </a>
-        <div class="hidden md:flex">
-            {links.map((l) => {
-                return <a aria-label={l.name} href={l.external ? l.url : url(l.url)}
-                          class="btn-plain scale-animation rounded-lg h-11 font-bold px-5 active:scale-95"
-                >
-                    <div class="flex items-center">
-                        {l.name}
-                        {l.external && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.875rem] transition -translate-y-[1px] ml-1 text-black/[0.2] dark:text-white/[0.2]"></Icon>}
-                    </div>
-                </a>;
-            })}
-        </div>
-        <div class="flex">
-            <!--<SearchPanel client:load>-->
-            <Search client:only="svelte"></Search>
-            {!siteConfig.themeColor.fixed && (
-                    <button aria-label="Display Settings" class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
-                        <Icon name="material-symbols:palette-outline" class="text-[1.25rem]"></Icon>
-                    </button>
-            )}
-            <LightDarkSwitch client:only="svelte"></LightDarkSwitch>
-            <button aria-label="Menu" name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 md:!hidden" id="nav-menu-switch">
-                <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]"></Icon>
-            </button>
-        </div>
-        <NavMenuPanel links={links}></NavMenuPanel>
-        <DisplaySettings client:only="svelte"></DisplaySettings>
-    </div>
-</div>
+<header class="site-header onload-animation" id="site-header">
+	<nav class="nav-container" aria-label="全站导航">
+		<a href="/" class="nav-logo" aria-label={`${siteName} 首页`}>
+			<div class="nav-logo-icon" aria-hidden="true">
+				<BlogIcon name="seedling" />
+			</div>
+			<span class="nav-logo-text">{siteName}</span>
+		</a>
 
-<script>
-function switchTheme() {
-    if (localStorage.theme === 'dark') {
-        document.documentElement.classList.remove('dark');
-        localStorage.theme = 'light';
-    } else {
-        document.documentElement.classList.add('dark');
-        localStorage.theme = 'dark';
-    }
-}
+		<div class="nav-links" id="navLinksContainer" role="menubar">
+			<div class="nav-glider" id="navGlider" aria-hidden="true"></div>
+			<a href="/" class:list={["nav-link", { active: isHomeActive }]} role="menuitem">
+				<span>首页</span>
+			</a>
+			<a href="/archive" class:list={["nav-link", { active: isArchiveActive }]} role="menuitem">
+				<span>归档</span>
+			</a>
+			<a href="/categories" class:list={["nav-link", { active: isCatActive }]} role="menuitem">
+				<span>分类</span>
+			</a>
+			<a href="/tags" class:list={["nav-link", { active: isTagActive }]} role="menuitem">
+				<span>标签</span>
+			</a>
+			<a href="/gallery" class:list={["nav-link", { active: isGalleryActive }]} role="menuitem">
+				<span>图库</span>
+			</a>
+			<a href="/about" class:list={["nav-link", { active: isAboutActive }]} role="menuitem">
+				<span>关于</span>
+			</a>
+		</div>
 
-function loadButtonScript() {
-    let switchBtn = document.getElementById("scheme-switch");
-    if (switchBtn) {
-        switchBtn.onclick = function () {
-            switchTheme()
-        };
-    }
+		<div class="nav-actions">
+			<a
+				href="/rss.xml"
+				target="_blank"
+				rel="noopener noreferrer"
+				class="btn-icon expand-animation nav-rss-btn"
+				title="订阅 RSS 2.0 聚合源"
+				aria-label="订阅 RSS"
+			>
+				<BlogIcon name="rss" />
+			</a>
 
-    let settingBtn = document.getElementById("display-settings-switch");
-    if (settingBtn) {
-        settingBtn.onclick = function () {
-            let settingPanel = document.getElementById("display-setting");
-            if (settingPanel) {
-                settingPanel.classList.toggle("float-panel-closed");
-            }
-        };
-    }
+			<button
+				type="button"
+				id="headerSearchBtn"
+				class="btn-icon expand-animation"
+				data-action="open-search"
+				title="快速搜索 (Cmd/Ctrl + K)"
+				aria-label="快速搜索"
+			>
+				<BlogIcon name="search" />
+			</button>
 
-    let menuBtn = document.getElementById("nav-menu-switch");
-    if (menuBtn) {
-        menuBtn.onclick = function () {
-            let menuPanel = document.getElementById("nav-menu-panel");
-            if (menuPanel) {
-                menuPanel.classList.toggle("float-panel-closed");
-            }
-        };
-    }
-}
-
-loadButtonScript();
-</script>
-
-{import.meta.env.PROD && <script is:inline define:vars={{scriptUrl: url('/pagefind/pagefind.js')}}>
-async function loadPagefind() {
-    try {
-        const response = await fetch(scriptUrl, { method: 'HEAD' });
-        if (!response.ok) {
-            throw new Error(`Pagefind script not found: ${response.status}`);
-        }
-
-        const pagefind = await import(scriptUrl);
-
-        await pagefind.options({
-            excerptLength: 20
-        });
-
-        window.pagefind = pagefind;
-
-        document.dispatchEvent(new CustomEvent('pagefindready'));
-        console.log('Pagefind loaded and initialized successfully, event dispatched.');
-    } catch (error) {
-        console.error('Failed to load Pagefind:', error);
-        window.pagefind = {
-            search: () => Promise.resolve({ results: [] }),
-            options: () => Promise.resolve(),
-        };
-        document.dispatchEvent(new CustomEvent('pagefindloaderror'));
-        console.log('Pagefind load error, event dispatched.');
-    }
-}
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', loadPagefind);
-} else {
-    loadPagefind();
-}
-</script>}
+			<button
+				type="button"
+				id="headerThemeToggleBtn"
+				class="btn-icon expand-animation"
+				data-action="toggle-theme"
+				title="切换明暗主题"
+				aria-label="切换明暗主题"
+			>
+				<span data-theme-trigger-icon="system"><BlogIcon name="desktop" /></span>
+				<span data-theme-trigger-icon="light" hidden><BlogIcon name="sun" /></span>
+				<span data-theme-trigger-icon="dark" hidden><BlogIcon name="moon" /></span>
+			</button>
+		</div>
+	</nav>
+</header>

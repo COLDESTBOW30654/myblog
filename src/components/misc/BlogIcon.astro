@@ -1,0 +1,13 @@
+---
+interface Props {
+	name: string;
+	class?: string;
+}
+const { name, class: extraClass = "" } = Astro.props;
+---
+<span
+	class="inline-icon-slot"
+	data-icon={name}
+	data-icon-class={extraClass || undefined}
+	aria-hidden="true"
+></span>

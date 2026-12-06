@@ -4,6 +4,15 @@ declare global {
 	interface Window {
 		// type from '@swup/astro' is incorrect
 		swup: AstroIntegration;
+		turnstile?: {
+			render: (
+				container: string | HTMLElement,
+				options: Record<string, unknown>,
+			) => string;
+			reset: (widgetId?: string) => void;
+			remove: (widgetId?: string) => void;
+		};
+		__blymTurnstilePromise?: Promise<void>;
 		pagefind: {
 			search: (query: string) => Promise<{
 				results: Array<{

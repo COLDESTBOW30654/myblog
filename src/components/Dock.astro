@@ -1,0 +1,39 @@
+---
+import BlogIcon from "./misc/BlogIcon.astro";
+
+const pathNow = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const isHomeActive = pathNow === "/" || /^\/\d+$/.test(pathNow);
+const isArchiveActive = pathNow.startsWith("/archive");
+const isGalleryActive = pathNow.startsWith("/gallery");
+---
+<nav class="mobile-bottom-dock" aria-label="移动端快速导航">
+	<a href="/" class:list={["dock-item", { active: isHomeActive }]}>
+		<BlogIcon name="home" />
+		<span>首页</span>
+	</a>
+	<a href="/archive" class:list={["dock-item", { active: isArchiveActive }]}>
+		<BlogIcon name="archive" />
+		<span>归档</span>
+	</a>
+	<a href="/gallery" class:list={["dock-item", { active: isGalleryActive }]}>
+		<BlogIcon name="image" />
+		<span>图库</span>
+	</a>
+	<button
+		type="button"
+		class="dock-item trigger-search-modal"
+		data-action="open-search"
+		aria-label="搜索"
+	>
+		<BlogIcon name="search" />
+		<span>搜索</span>
+	</button>
+	<a href="https://blym.top" target="_blank" rel="noopener noreferrer" class="dock-item">
+		<BlogIcon name="compass" />
+		<span>主站</span>
+	</a>
+	<a href="https://blog.blym.top" target="_blank" rel="noopener noreferrer" class="dock-item">
+		<BlogIcon name="globe" />
+		<span>动态站</span>
+	</a>
+</nav>

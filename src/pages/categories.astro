@@ -1,0 +1,64 @@
+---
+import BlogIcon from "@components/misc/BlogIcon.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSortedPostsList } from "@utils/content-utils";
+
+const posts = await getSortedPostsList();
+const map = new Map<
+	string,
+	{ name: string; count: number; latestDate: string }
+>();
+
+for (const post of posts) {
+	const name = String(post.data.category || "").trim() || "未分类";
+	const dateStr = new Date(post.data.published).toISOString().slice(0, 10);
+	const cur = map.get(name);
+	if (!cur) {
+		map.set(name, { name, count: 1, latestDate: dateStr });
+	} else {
+		cur.count += 1;
+		if (dateStr > cur.latestDate) cur.latestDate = dateStr;
+	}
+}
+
+const categories = Array.from(map.values()).sort((a, b) => b.count - a.count);
+---
+<MainGridLayout title="专题分类" description={`按知识体系与技术领域整理的 ${categories.length} 个专题专栏`}>
+	<div class="reading-page-container">
+		<div class="reading-page-header onload-animation">
+			<h1 class="reading-page-title">
+				<span class="title-highlight">专题专栏矩阵</span>
+			</h1>
+			<p class="reading-page-subtitle">
+				按知识体系与技术领域系统整理的 {categories.length} 个专题专栏
+			</p>
+		</div>
+
+		<div class="categories-grid">
+			{categories.map((cat) => (
+				<div class="side-card category-card expand-animation">
+					<a
+						href={`/archive?category=${encodeURIComponent(cat.name)}`}
+						class="category-card-link"
+					>
+						<div class="category-card-head">
+							<div class="category-card-icon">
+								<BlogIcon name="folder-open" />
+							</div>
+							<span class="category-card-count">{cat.count} 篇文章</span>
+						</div>
+						<h3 class="category-card-title">{cat.name}</h3>
+						<p class="category-card-desc">查看该专栏下的全部归档内容</p>
+						<div class="category-card-footer">
+							<span>最新更新</span>
+							<span class="category-card-date">
+								<span>{cat.latestDate}</span>
+								<BlogIcon name="arrow-right" />
+							</span>
+						</div>
+					</a>
+				</div>
+			))}
+		</div>
+	</div>
+</MainGridLayout>

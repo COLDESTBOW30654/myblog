@@ -1,34 +1,13 @@
 ---
-import "@fontsource/roboto/400.css";
-import "@fontsource/roboto/500.css";
-import "@fontsource/roboto/700.css";
-
-import "../styles/main.css";
-
-import ClarityAnalytics from "@components/ClarityAnalytics.astro";
-import ConfigCarrier from "@components/ConfigCarrier.astro";
-import BackToTop from "@components/control/BackToTop.astro";
-import NewPostNotification from "@components/widget/NewPostNotification.astro";
-import {
-	analyticsConfig,
-	giscusConfig,
-	profileConfig,
-	siteConfig,
-} from "@/config";
-import {
-	AUTO_MODE,
-	BANNER_HEIGHT,
-	BANNER_HEIGHT_EXTEND,
-	BANNER_HEIGHT_HOME,
-	DARK_MODE,
-	DEFAULT_THEME,
-	LIGHT_MODE,
-	PAGE_WIDTH,
-} from "../constants/constants";
-import { defaultFavicons } from "../constants/icon";
-import type { Favicon } from "../types/config";
-import { pathsEqual, url } from "../utils/url-utils";
-import "katex/dist/katex.css";
+import "../styles/mirror-extra.css";
+import { localCommentsConfig } from "../config";
+import siteMeta from "../data/site-meta.json";
+import sriManifest from "../data/sri-manifest.json";
+import { getTagList } from "../utils/content-utils";
+import Dock from "../components/Dock.astro";
+import Footer from "../components/Footer.astro";
+import Navbar from "../components/Navbar.astro";
+import BlogIcon from "../components/misc/BlogIcon.astro";
 
 interface Props {
 	title?: string;
@@ -38,656 +17,243 @@ interface Props {
 	setOGTypeArticle?: boolean;
 }
 
-let { title, banner, description, lang, setOGTypeArticle } = Astro.props;
+const {
+	title,
+	description,
+	lang: rawLang,
+	setOGTypeArticle = false,
+} = Astro.props;
+const lang = (rawLang || "zh-CN").trim();
 
-// apply a class to the body element to decide the height of the banner, only used for initial page load
-// Swup can update the body for each page visit, but it's after the page transition, causing a delay for banner height change
-// so use Swup hooks instead to change the height immediately when a link is clicked
-const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
+const rawSiteName = String(siteMeta.site_subtitle || siteMeta.site_name || "").trim();
+const siteName =
+	!rawSiteName || /blym/i.test(rawSiteName)
+		? "白鹿原嚒的博客"
+		: rawSiteName === "白鹿原嚒"
+			? "白鹿原嚒的博客"
+			: rawSiteName;
+const rawAuthor = String(siteMeta.site_author || "").trim();
+const siteAuthor = !rawAuthor || /blym/i.test(rawAuthor) ? "白鹿原嚒" : rawAuthor;
+const siteDesc = String(
+	description ||
+		siteMeta.site_desc ||
+		"探索 Web 前端架构、液态玻璃拟态美学、全链路安全防御与全栈极客生活。",
+);
+const pageTitle = title ? `${title} · ${siteName}` : `${siteName} · 探索数字花园与全栈极客生活`;
+const canonicalUrl = Astro.url ? Astro.url.href : "https://blog.119567.xyz/";
+const ogImage = "https://cdn.blym.top/img/myicon.png";
 
-// defines global css variables
-// why doing this in Layout instead of GlobalStyles: https://github.com/withastro/astro/issues/6728#issuecomment-1502203757
-const configHue = siteConfig.themeColor.hue;
-const giscusEnable = giscusConfig.enable;
-const giscusDataRepo = giscusConfig.dataRepo;
-const giscusDataRepoId = giscusConfig.dataRepoId;
-const giscusDataCategory = giscusConfig.dataCategory;
-const giscusDataCategoryId = giscusConfig.dataCategoryId;
-const giscusDataMapping = giscusConfig.dataMapping;
-const giscusDataStrict = giscusConfig.dataStrict;
-const giscusDataReactionsEnabled = giscusConfig.dataReactionsEnabled;
-const giscusDataEmitMetadata = giscusConfig.dataEmitMetadata;
-const giscusDataInputPosition = giscusConfig.dataInputPosition;
-const giscusDataLang = giscusConfig.dataLang;
-const giscusDataLoading = giscusConfig.dataLoading;
-if (!banner || typeof banner !== "string" || banner.trim() === "") {
-	banner = siteConfig.banner.src;
-}
+const apiBase = String((siteMeta as Record<string, unknown>).api_base || "https://blog.blym.top");
+const assets = sriManifest.assets as Record<
+	string,
+	{ url: string; fallback_url: string; integrity: string; type: string }
+>;
 
-// TODO don't use post cover as banner for now
-banner = siteConfig.banner.src;
+const sriFallbackMeta = JSON.stringify([
+	{ id: "blym-fonts-css", type: "style", fallbackUrl: assets.fonts_css.fallback_url },
+	{ id: "blym-theme-css", type: "style", fallbackUrl: assets.theme_css.fallback_url },
+	{ id: "blym-motion-css", type: "style", fallbackUrl: assets.motion_css.fallback_url },
+	{ id: "blym-icons-js", type: "script", fallbackUrl: assets.icons_js.fallback_url },
+	{ id: "blym-bridge-js", type: "script", fallbackUrl: assets.mirror_bridge_js.fallback_url },
+]);
 
-const enableBanner = siteConfig.banner.enable;
+const cspPolicy = [
+	"default-src 'self'",
+	"script-src 'self' https://blog.blym.top https://challenges.cloudflare.com",
+	"style-src 'self' 'unsafe-inline' https://blog.blym.top https://font.sec.miui.com",
+	"img-src 'self' data: https: http:",
+	"font-src 'self' data: https://blog.blym.top https://font.sec.miui.com",
+	"connect-src 'self' https://blog.blym.top https://api.blym.top https://cdn.blym.top https://v1.hitokoto.cn https://v2.jinrishici.com https://api.github.com https://challenges.cloudflare.com",
+	"frame-src https://challenges.cloudflare.com https://player.bilibili.com",
+	"object-src 'none'",
+	"base-uri 'self'",
+	"form-action 'self' https://blog.blym.top",
+].join("; ");
 
-let pageTitle: string;
-if (title) {
-	pageTitle = `${title} - ${siteConfig.title}`;
-} else {
-	pageTitle = `${siteConfig.title} - ${siteConfig.subtitle}`;
-}
-
-const favicons: Favicon[] =
-	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
-
-// const siteLang = siteConfig.lang.replace('_', '-')
-if (!lang) {
-	lang = `${siteConfig.lang}`;
-}
-const siteLang = lang.replace("_", "-");
-
-const bannerOffsetByPosition = {
-	top: `${BANNER_HEIGHT_EXTEND}vh`,
-	center: `${BANNER_HEIGHT_EXTEND / 2}vh`,
-	bottom: "0",
-};
-const bannerOffset =
-	bannerOffsetByPosition[siteConfig.banner.position || "center"];
+let hotTags: Array<{ name: string; count: number }> = [];
+try {
+	hotTags = (await getTagList()).sort((a, b) => b.count - a.count).slice(0, 8);
+} catch (_) {}
 ---
-
 <!DOCTYPE html>
-<html lang={siteLang} class="bg-[var(--page-bg)] transition text-[14px] md:text-[16px]"
-	  data-overlayscrollbars-initialize
->
-	<head>
+<!-- 请认真贯彻执行《中华人民共和国网络安全法》，禁止传播违法违规与侵害他人权益内容 -->
+<html lang={lang.replace("_", "-")}>
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="referrer" content="strict-origin-when-cross-origin" />
+	<meta name="robots" content="index, follow" />
+	<meta http-equiv="Content-Security-Policy" content={cspPolicy} />
+	<meta name="view-transition" content="same-origin" />
 
-		<title>{pageTitle}</title>
+	<meta name="blym-api-base" content={apiBase} />
+	<meta name="blym-turnstile-sitekey" content={localCommentsConfig.turnstileSiteKey} />
+	<meta name="blym-sri-assets" content={sriFallbackMeta} />
 
-		<meta charset="UTF-8" />
-		<meta name="description" content={description || pageTitle}>
-		<meta name="author" content={profileConfig.name}>
+	<title>{pageTitle}</title>
+	<meta name="description" content={siteDesc} />
+	<meta name="author" content={siteAuthor} />
+	<link rel="canonical" href={canonicalUrl} />
 
-		<meta property="og:site_name" content={siteConfig.title}>
-		<meta property="og:url" content={Astro.url}>
-		<meta property="og:title" content={pageTitle}>
-		<meta property="og:description" content={description || pageTitle}>
-		{setOGTypeArticle ? (
-        <meta property="og:type" content="article" />
-        ) : (
-        <meta property="og:type" content="website" />
-        )}
+	<meta property="og:type" content={setOGTypeArticle ? "article" : "website"} />
+	<meta property="og:site_name" content={siteName} />
+	<meta property="og:title" content={pageTitle} />
+	<meta property="og:description" content={siteDesc} />
+	<meta property="og:url" content={canonicalUrl} />
+	<meta property="og:image" content={ogImage} />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={pageTitle} />
+	<meta name="twitter:description" content={siteDesc} />
+	<meta name="twitter:image" content={ogImage} />
 
-		<meta name="twitter:card" content="summary_large_image">
-		<meta property="twitter:url" content={Astro.url}>
-		<meta name="twitter:title" content={pageTitle}>
-		<meta name="twitter:description" content={description || pageTitle}>
+	<link rel="icon" type="image/png" href="https://cdn.blym.top/img/myicon.png" />
+	<link rel="apple-touch-icon" href="https://cdn.blym.top/img/myicon.png" />
+	<link rel="alternate" type="application/rss+xml" title={`${siteName} RSS`} href="/rss.xml" />
 
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		{favicons.map(favicon => (
-			<link rel="icon"
-				  href={favicon.src.startsWith('/') ? url(favicon.src) : favicon.src}
-				  sizes={favicon.sizes}
-				  media={favicon.theme && `(prefers-color-scheme: ${favicon.theme})`}
-			/>
-		))}
+	<link rel="dns-prefetch" href="https://blog.blym.top" />
+	<link rel="dns-prefetch" href="https://api.blym.top" />
+	<link rel="dns-prefetch" href="https://cdn.blym.top" />
+	<link rel="preconnect" href="https://blog.blym.top" crossorigin />
+	<link rel="preconnect" href="https://cdn.blym.top" crossorigin />
+	<link rel="preconnect" href="https://font.sec.miui.com" crossorigin />
 
-		<!-- Set the theme before the page is rendered to avoid a flash -->
-		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue, giscusEnable, giscusDataRepo, giscusDataRepoId, giscusDataCategory, giscusDataCategoryId, giscusDataMapping, giscusDataStrict, giscusDataReactionsEnabled, giscusDataEmitMetadata, giscusDataInputPosition, giscusDataLang, giscusDataLoading}}>
-			// Load the theme from local storage
-			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
-			switch (theme) {
-				case LIGHT_MODE:
-					document.documentElement.classList.remove('dark');
-					break
-				case DARK_MODE:
-					document.documentElement.classList.add('dark');
-					break
-				case AUTO_MODE:
-					if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-						document.documentElement.classList.add('dark');
-					} else {
-						document.documentElement.classList.remove('dark');
-					}
-			}
+	<script is:inline src="/assets/js/theme-init.js?v=5.1"></script>
 
-			// Load the hue from local storage
-			const hue = localStorage.getItem('hue') || configHue;
-			document.documentElement.style.setProperty('--hue', hue);
+	<link
+		id="blym-fonts-css"
+		rel="stylesheet"
+		href={assets.fonts_css.url}
+		integrity={assets.fonts_css.integrity}
+		crossorigin="anonymous"
+	/>
+	<link
+		id="blym-theme-css"
+		rel="stylesheet"
+		href={assets.theme_css.url}
+		integrity={assets.theme_css.integrity}
+		crossorigin="anonymous"
+	/>
+	<link
+		id="blym-motion-css"
+		rel="stylesheet"
+		href={assets.motion_css.url}
+		integrity={assets.motion_css.integrity}
+		crossorigin="anonymous"
+	/>
 
-			// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
-			let offset = Math.floor(window.innerHeight * (BANNER_HEIGHT_EXTEND / 100));
-			offset = offset - offset % 4;
-			document.documentElement.style.setProperty('--banner-height-extend', `${offset}px`);
-		</script>
-		<style define:vars={{
-			configHue,
-			'page-width': `${PAGE_WIDTH}rem`,
-		}}></style>  <!-- defines global css variables. This will be applied to <html> <body> and some other elements idk why -->
+	<script
+		id="blym-icons-js"
+		src={assets.icons_js.url}
+		integrity={assets.icons_js.integrity}
+		crossorigin="anonymous"
+		defer
+	></script>
+	<script
+		id="blym-bridge-js"
+		src={assets.mirror_bridge_js.url}
+		integrity={assets.mirror_bridge_js.integrity}
+		crossorigin="anonymous"
+		defer
+	></script>
+	<script is:inline src="/assets/js/sri-fallback.js?v=5.1" defer></script>
 
+	<slot name="head" />
+</head>
+<body>
+	<div id="readingProgressBar" class="reading-progress-bar" aria-hidden="true"></div>
 
-		<slot name="head"></slot>
+	<Navbar />
 
-		<link rel="alternate" type="application/rss+xml" title={profileConfig.name} href={`${Astro.site}rss.xml`}/>
-
-		<style is:global>
-			#bg-box {
-				position: fixed;
-				top: 0;
-				left: 0;
-				width: 100%;
-				height: 100%;
-				z-index: -2;
-				pointer-events: none;
-				background-image: url('/assets/images/demo-banner.png');
-				background-size: cover;
-				background-position: center;
-				background-repeat: no-repeat;
-				opacity: 1;
-				transition: opacity 0.3s ease;
-			}
-		</style>
-	</head>
-	<!-- 不蒜子统计脚本 -->
-	<script defer src="//cdn.busuanzi.cc/busuanzi/3.6.9/busuanzi.min.js"></script>
-	<body class="min-h-screen transition" class:list={[{ "lg:is-home": isHomePage, "enable-banner": enableBanner }]}
-		data-overlayscrollbars-initialize
-	>
-		<!-- 不蒜子统计元素 - 供脚本填充数据 -->
-		<span id="busuanzi_site_pv" style="display:none"></span>
-		<span id="busuanzi_site_uv" style="display:none"></span>
-		<span id="busuanzi_today_pv" style="display:none"></span>
-		<span id="busuanzi_today_uv" style="display:none"></span>
-		<span id="busuanzi_page_pv" style="display:none"></span>
-		<span id="busuanzi_page_uv" style="display:none"></span>
-		{analyticsConfig.clarity?.enable && analyticsConfig.clarity?.projectId && (
-			<ClarityAnalytics projectId={analyticsConfig.clarity.projectId} />
-		)}
-		<NewPostNotification />
-		<BackToTop />
-		<div id="bg-box"></div>
-		<ConfigCarrier></ConfigCarrier>
+	<main class="layout-container" id="main-content" role="main">
 		<slot />
+	</main>
 
-		<!-- increase the page height during page transition to prevent the scrolling animation from jumping -->
-		<div id="page-height-extend" class="hidden h-[300vh]"></div>
-		<script is:raw>
-			window.addEventListener('load', function() {
-				setTimeout(function syncBusuanzi() {
-					var sitePv = document.getElementById('busuanzi_site_pv');
-					var siteUv = document.getElementById('busuanzi_site_uv');
-					var todayPv = document.getElementById('busuanzi_today_pv');
-					var todayUv = document.getElementById('busuanzi_today_uv');
-					var pfSitePv = document.getElementById('profile_busuanzi_site_pv');
-					var pfTodayPv = document.getElementById('profile_busuanzi_today_pv');
-					var ftTodayPv = document.getElementById('footer_busuanzi_today_pv');
-					var ftTodayUv = document.getElementById('footer_busuanzi_today_uv');
-					var ftSitePv = document.getElementById('footer_busuanzi_site_pv');
-					var ftSiteUv = document.getElementById('footer_busuanzi_site_uv');
-					var isValidNumber = function(text) {
-						return text && text.length > 0 && text.length < 20 && !text.includes('已被禁用') && !text.includes('加载中');
-					};
-					var checkAndCopy = function() {
-						if (sitePv && pfSitePv && isValidNumber(sitePv.textContent)) pfSitePv.textContent = sitePv.textContent;
-						if (sitePv && ftSitePv && isValidNumber(sitePv.textContent)) ftSitePv.textContent = sitePv.textContent;
-						if (siteUv && ftSiteUv && isValidNumber(siteUv.textContent)) ftSiteUv.textContent = siteUv.textContent;
-						if (todayPv && pfTodayPv && isValidNumber(todayPv.textContent)) pfTodayPv.textContent = todayPv.textContent;
-						if (todayPv && ftTodayPv && isValidNumber(todayPv.textContent)) ftTodayPv.textContent = todayPv.textContent;
-						if (todayUv && ftTodayUv && isValidNumber(todayUv.textContent)) ftTodayUv.textContent = todayUv.textContent;
-					};
-					checkAndCopy();
-					setInterval(checkAndCopy, 2000);
-				}, 1500);
-			});
-		</script>
-	</body>
+	<Dock />
+
+	<!-- 右下角 NewPostNotification Diff 变更通知铃铛 -->
+	<div id="newPostNotification" class="new-post-notification" hidden>
+		<div id="diffPanel" class="diff-panel" role="dialog" aria-label="近期更新与修订动态">
+			<div class="diff-panel-header">
+				<span><BlogIcon name="history" /> 近期文章动态</span>
+				<button type="button" class="btn-icon btn-xs" id="diffPanelCloseBtn" aria-label="关闭通知面板">
+					<BlogIcon name="close" />
+				</button>
+			</div>
+			<div id="diffPanelList" class="diff-panel-list"></div>
+		</div>
+		<button type="button" id="diffBellBtn" class="diff-bell-btn" title="查看最近文章发布与修订记录" aria-label="近期更新通知">
+			<BlogIcon name="bell" />
+			<span id="diffBellBadge" class="diff-bell-badge" hidden>0</span>
+		</button>
+	</div>
+
+	<!-- 右下角浮动返回顶部 + 进度环 -->
+	<div class="floating-actions" id="floatingActions">
+		<button type="button" class="floating-btn floating-btn-hidden" id="backToTopBtn" data-action="scroll-to-top" title="返回顶部" aria-label="返回顶部">
+			<svg class="progress-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
+				<circle class="progress-ring-track" cx="18" cy="18" r="15" fill="none" stroke-width="2.5"></circle>
+				<circle id="progressRingCircle" class="progress-ring-circle" cx="18" cy="18" r="15" fill="none" stroke="var(--color-accent)" stroke-width="2.5"></circle>
+			</svg>
+			<span class="floating-btn-icon"><BlogIcon name="chevron-up" /></span>
+		</button>
+	</div>
+
+	<!-- 全站 Liquid Glass 图片灯箱 -->
+	<div id="blogLightbox" class="blog-lightbox" role="dialog" aria-modal="true" aria-label="图片预览灯箱">
+		<button type="button" id="lightboxCloseBtn" class="blog-lightbox-close" aria-label="关闭预览">
+			<BlogIcon name="close" />
+		</button>
+		<div class="blog-lightbox-dialog">
+			<img id="lightboxImg" class="blog-lightbox-img" src="" alt="" />
+			<div id="lightboxCaption" class="blog-lightbox-caption"></div>
+		</div>
+	</div>
+
+	<!-- 搜索模态弹窗 -->
+	<div id="searchModal" class="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="全站搜索">
+		<div class="search-modal-card">
+			<div class="search-input-header">
+				<span class="search-modal-lead-icon"><BlogIcon name="search" /></span>
+				<input
+					type="text"
+					id="searchInput"
+					class="search-modal-raw-input"
+					placeholder="搜索文章标题、摘要或标签... (按 Enter 查看完整结果，ESC 退出)"
+					autocomplete="off"
+				/>
+				<button type="button" id="searchModalCloseBtn" class="btn-icon btn-sm" aria-label="关闭搜索弹窗">
+					<BlogIcon name="close" />
+				</button>
+			</div>
+			<div class="search-modal-body">
+				<div id="searchResultsBox" class="diff-panel-list"></div>
+				{hotTags.length > 0 && (
+					<div class="search-hot-section">
+						<div class="search-hot-label">热门标签快速检索</div>
+						<div class="search-hot-tags">
+							{hotTags.map((ht) => (
+								<a href={`/search?tag=${encodeURIComponent(ht.name)}`} class="search-tag-chip">
+									<BlogIcon name="tag" />
+									<span>#{ht.name}</span>
+								</a>
+							))}
+						</div>
+					</div>
+				)}
+				<p class="search-modal-hint">输入关键词实时过滤，或按 <strong>Enter</strong> 键跳转至检索结果页。</p>
+				<div class="search-quick-links">
+					<a href="/categories" class="btn btn-ghost btn-sm"><BlogIcon name="folder-open" /> <span>查看全部分类</span></a>
+					<a href="/tags" class="btn btn-ghost btn-sm"><BlogIcon name="tags" /> <span>查看全部标签</span></a>
+					<a href="/gallery" class="btn btn-ghost btn-sm"><BlogIcon name="image" /> <span>光影图库</span></a>
+				</div>
+			</div>
+			<div class="search-modal-footer">
+				<span>支持标题、摘要与标签检索</span>
+				<span>ESC 关闭</span>
+			</div>
+		</div>
+	</div>
+
+	<Footer />
+</body>
 </html>
-
-<style is:global define:vars={{
-	bannerOffset,
-	'banner-height-home': `${BANNER_HEIGHT_HOME}vh`,
-	'banner-height': `${BANNER_HEIGHT}vh`,
-}}>
-@tailwind components;
-@layer components {
-	.enable-banner.is-home #banner-wrapper {
-		@apply h-[var(--banner-height-home)] translate-y-[var(--banner-height-extend)]
-	}
-	.enable-banner #banner-wrapper {
-		@apply h-[var(--banner-height-home)]
-	}
-
-	.enable-banner.is-home #banner {
-		@apply h-[var(--banner-height-home)] translate-y-0
-	}
-	.enable-banner #banner {
-		@apply h-[var(--banner-height-home)] translate-y-[var(--bannerOffset)]
-	}
-	.enable-banner.is-home #main-grid {
-		@apply translate-y-[var(--banner-height-extend)];
-	}
-	.enable-banner #top-row {
-		@apply h-[calc(var(--banner-height-home)_-_4.5rem)] transition-all duration-300
-	}
-	.enable-banner.is-home #sidebar-sticky {
-		@apply top-[calc(1rem_-_var(--banner-height-extend))]
-	}
-	.navbar-hidden {
-		@apply opacity-0 -translate-y-16
-	}
-}
-
-</style>
-
-<script>
-import 'overlayscrollbars/overlayscrollbars.css';
-import {
-	OverlayScrollbars,
-	// ScrollbarsHidingPlugin,
-	// SizeObserverPlugin,
-	// ClickScrollPlugin
-} from 'overlayscrollbars';
-import {getBgBlur, getHue, getHideBg, getRainbowMode, getStoredTheme, setBgBlur, setHue, setHideBg, setRainbowMode, setTheme} from "../utils/setting-utils";
-import {pathsEqual, url} from "../utils/url-utils";
-import {
-	BANNER_HEIGHT,
-	BANNER_HEIGHT_HOME,
-	BANNER_HEIGHT_EXTEND,
-	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT
-} from "../constants/constants";
-import { siteConfig } from '../config';
-
-/* Preload fonts */
-// (async function() {
-// 	try {
-// 		await Promise.all([
-// 			document.fonts.load("400 1em Roboto"),
-// 			document.fonts.load("700 1em Roboto"),
-// 		]);
-// 		document.body.classList.remove("hidden");
-// 	} catch (error) {
-// 		console.log("Failed to load fonts:", error);
-// 	}
-// })();
-
-/* TODO This is a temporary solution for style flicker issue when the transition is activated */
-/* issue link: https://github.com/withastro/astro/issues/8711, the solution get from here too */
-/* update: fixed in Astro 3.2.4 */
-/*
-function disableAnimation() {
-	const css = document.createElement('style')
-	css.appendChild(
-		document.createTextNode(
-			`*{
-              -webkit-transition:none!important;
-              -moz-transition:none!important;
-              -o-transition:none!important;
-              -ms-transition:none!important;
-              transition:none!important
-              }`
-		)
-	)
-	document.head.appendChild(css)
-
-	return () => {
-		// Force restyle
-		;(() => window.getComputedStyle(document.body))()
-
-		// Wait for next tick before removing
-		setTimeout(() => {
-			document.head.removeChild(css)
-		}, 1)
-	}
-}
-*/
-
-const bannerEnabled = !!document.getElementById('banner-wrapper')
-
-function setClickOutsideToClose(panel: string, ignores: string[]) {
-	document.addEventListener("click", event => {
-		let panelDom = document.getElementById(panel);
-		let tDom = event.target;
-		if (!(tDom instanceof Node)) return;		// Ensure the event target is an HTML Node
-		for (let ig of ignores) {
-			let ie = document.getElementById(ig)
-			if (ie == tDom || (ie?.contains(tDom))) {
-				return;
-			}
-		}
-		panelDom!.classList.add("float-panel-closed");
-	});
-}
-setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"])
-setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"])
-setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"])
-
-
-function loadTheme() {
-	const theme = getStoredTheme()
-	setTheme(theme)
-}
-
-function loadHue() {
-	setHue(getHue())
-}
-
-function loadBgSettings() {
-	setBgBlur(getBgBlur())
-	setHideBg(getHideBg())
-	if (getRainbowMode()) {
-		setRainbowMode(true)
-	}
-}
-
-function initCustomScrollbar() {
-	const bodyElement = document.querySelector('body');
-	if (!bodyElement) return;
-	OverlayScrollbars(
-		// docs say that a initialization to the body element would affect native functionality like window.scrollTo
-		// but just leave it here for now
-		{
-			target: bodyElement,
-			cancel: {
-				nativeScrollbarsOverlaid: true,    // don't initialize the overlay scrollbar if there is a native one
-			}
-		}, {
-		scrollbars: {
-			theme: 'scrollbar-base scrollbar-auto py-1',
-			autoHide: 'move',
-			autoHideDelay: 500,
-			autoHideSuspend: false,
-		},
-	});
-
-	const katexElements = document.querySelectorAll('.katex-display') as NodeListOf<HTMLElement>;
-
-	const katexObserverOptions = {
-		root: null,
-		rootMargin: '100px',
-		threshold: 0.1
-	};
-
-	const processKatexElement = (element: HTMLElement) => {
-		if (!element.parentNode) return;
-		if (element.hasAttribute('data-scrollbar-initialized')) return;
-
-		const container = document.createElement('div');
-		container.className = 'katex-display-container';
-		container.setAttribute('aria-label', 'scrollable container for formulas');
-
-		element.parentNode.insertBefore(container, element);
-		container.appendChild(element);
-
-		OverlayScrollbars(container, {
-			scrollbars: {
-				theme: 'scrollbar-base scrollbar-auto',
-				autoHide: 'leave',
-				autoHideDelay: 500,
-				autoHideSuspend: false
-			}
-		});
-
-		element.setAttribute('data-scrollbar-initialized', 'true');
-	};
-
-	const katexObserver = new IntersectionObserver((entries, observer) => {
-		entries.forEach(entry => {
-			if (entry.isIntersecting) {
-			processKatexElement(entry.target as HTMLElement);
-			observer.unobserve(entry.target);
-			}
-		});
-	}, katexObserverOptions);
-
-	katexElements.forEach(element => {
-		katexObserver.observe(element);
-	});
-}
-
-function showBanner() {
-	if (!siteConfig.banner.enable) return;
-
-	const banner = document.getElementById('banner');
-	if (!banner) {
-		console.error('Banner element not found');
-		return;
-	}
-
-	banner.classList.remove('opacity-0', 'scale-105');
-}
-
-function loadGiscus() {
-	const container = document.getElementById('giscus-container');
-	if (!container) return;
-
-	if (container.querySelector('iframe.giscus-frame') || container.querySelector('script[src*="giscus"]')) return;
-
-	const script = document.createElement('script');
-	script.src = "https://giscus.app/client.js";
-	const attributes = [
-		"data-repo", "data-repo-id", "data-category", "data-category-id",
-		"data-mapping", "data-strict", "data-reactions-enabled",
-		"data-emit-metadata", "data-input-position", "data-lang", "data-loading"
-	];
-	attributes.forEach(attr => {
-		const val = container.getAttribute(attr);
-		if (val) script.setAttribute(attr, val);
-	});
-	script.setAttribute("data-theme", document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-	script.crossOrigin = "anonymous";
-	script.async = true;
-
-	container.appendChild(script);
-}
-
-function init() {
-	// disableAnimation()()		// TODO
-	loadTheme();
-	loadHue();
-	loadBgSettings();
-	initCustomScrollbar();
-	showBanner();
-	loadGiscus();
-
-	new MutationObserver(() => {
-		const frame = document.querySelector('iframe.giscus-frame');
-		if (!frame) return;
-		const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-		frame.contentWindow.postMessage({ giscus: { setConfig: { theme } } }, 'https://giscus.app');
-	}).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-}
-
-/* Load settings when entering the site */
-init();
-
-const setup = () => {
-	// TODO: temp solution to change the height of the banner
-/*
-	window.swup.hooks.on('animation:out:start', () => {
-		const path = window.location.pathname
-		const body = document.querySelector('body')
-		if (path[path.length - 1] === '/' && !body.classList.contains('is-home')) {
-			body.classList.add('is-home')
-		} else if (path[path.length - 1] !== '/' && body.classList.contains('is-home')) {
-			body.classList.remove('is-home')
-		}
-	})
-*/
-	window.swup.hooks.on('link:click', () => {
-		// Remove the delay for the first time page load
-		document.documentElement.style.setProperty('--content-delay', '0ms')
-
-		// prevent elements from overlapping the navbar
-		if (!bannerEnabled) {
-			return
-		}
-		let threshold = window.innerHeight * (BANNER_HEIGHT / 100) - 72 - 16
-		let navbar = document.getElementById('navbar-wrapper')
-		if (!navbar || !document.body.classList.contains('lg:is-home')) {
-			return
-		}
-		if (document.body.scrollTop >= threshold || document.documentElement.scrollTop >= threshold) {
-			navbar.classList.add('navbar-hidden')
-		}
-	})
-	window.swup.hooks.on('content:replace', initCustomScrollbar)
-	window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
-		// change banner height immediately when a link is clicked
-		const bodyElement = document.querySelector('body')
-		if (pathsEqual(visit.to.url, url('/'))) {
-			bodyElement!.classList.add('lg:is-home');
-		} else {
-			bodyElement!.classList.remove('lg:is-home');
-		}
-
-		// increase the page height during page transition to prevent the scrolling animation from jumping
-		const heightExtend = document.getElementById('page-height-extend')
-		if (heightExtend) {
-			heightExtend.classList.remove('hidden')
-		}
-
-		// Hide the TOC while scrolling back to top
-		let toc = document.getElementById('toc-wrapper');
-		if (toc) {
-			toc.classList.add('toc-not-ready')
-		}
-	});
-	window.swup.hooks.on('page:view', () => {
-		// hide the temp high element when the transition is done
-		const heightExtend = document.getElementById('page-height-extend')
-		if (heightExtend) {
-			heightExtend.classList.remove('hidden')
-		}
-		loadGiscus();
-	});
-	window.swup.hooks.on('visit:end', (_visit: {to: {url: string}}) => {
-		setTimeout(() => {
-			const heightExtend = document.getElementById('page-height-extend')
-			if (heightExtend) {
-				heightExtend.classList.add('hidden')
-			}
-
-            // Just make the transition looks better
-            const toc = document.getElementById('toc-wrapper');
-            if (toc) {
-                toc.classList.remove('toc-not-ready')
-            }
-        }, 200)
-	});
-}
-if (window?.swup?.hooks) {
-	setup()
-} else {
-	document.addEventListener('swup:enable', setup)
-}
-
-let backToTopBtn = document.getElementById('back-to-top-btn');
-let toc = document.getElementById('toc-wrapper');
-let navbar = document.getElementById('navbar-wrapper')
-function scrollFunction() {
-	let bannerHeight = window.innerHeight * (BANNER_HEIGHT / 100)
-
-	if (backToTopBtn) {
-		if (document.body.scrollTop > bannerHeight || document.documentElement.scrollTop > bannerHeight) {
-			backToTopBtn.classList.remove('hide')
-		} else {
-			backToTopBtn.classList.add('hide')
-		}
-	}
-
-	if (bannerEnabled && toc) {
-		if (document.body.scrollTop > bannerHeight || document.documentElement.scrollTop > bannerHeight) {
-			toc.classList.remove('toc-hide')
-		} else {
-			toc.classList.add('toc-hide')
-		}
-	}
-
-	if (!bannerEnabled) return
-	if (navbar) {
-		const NAVBAR_HEIGHT = 72
-		const MAIN_PANEL_EXCESS_HEIGHT = MAIN_PANEL_OVERLAPS_BANNER_HEIGHT * 16			// The height the main panel overlaps the banner
-
-		let bannerHeight = BANNER_HEIGHT
-		if (document.body.classList.contains('lg:is-home') && window.innerWidth >= 1024) {
-			bannerHeight = BANNER_HEIGHT_HOME
-		}
-		let threshold = window.innerHeight * (bannerHeight / 100) - NAVBAR_HEIGHT - MAIN_PANEL_EXCESS_HEIGHT - 16
-		if (document.body.scrollTop >= threshold || document.documentElement.scrollTop >= threshold) {
-			navbar.classList.add('navbar-hidden')
-		} else {
-			navbar.classList.remove('navbar-hidden')
-		}
-	}
-}
-window.onscroll = scrollFunction
-
-window.onresize = () => {
-	// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
-	let offset = Math.floor(window.innerHeight * (BANNER_HEIGHT_EXTEND / 100));
-	offset = offset - offset % 4;
-	document.documentElement.style.setProperty('--banner-height-extend', `${offset}px`);
-}
-
-</script>
-
-<script>
-import PhotoSwipeLightbox from "photoswipe/lightbox"
-import "photoswipe/style.css"
-
-let lightbox: PhotoSwipeLightbox
-let pswp = import("photoswipe")
-
-function createPhotoSwipe() {
-	lightbox = new PhotoSwipeLightbox({
-		gallery: ".custom-md img, #post-cover img",
-		pswpModule: () => pswp,
-		closeSVG: '<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#ffffff"><path d="M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z"/></svg>',
-		zoomSVG: '<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#ffffff"><path d="M340-540h-40q-17 0-28.5-11.5T260-580q0-17 11.5-28.5T300-620h40v-40q0-17 11.5-28.5T380-700q17 0 28.5 11.5T420-660v40h40q17 0 28.5 11.5T500-580q0 17-11.5 28.5T460-540h-40v40q0 17-11.5 28.5T380-460q-17 0-28.5-11.5T340-500v-40Zm40 220q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>',
-		padding: { top: 20, bottom: 20, left: 20, right: 20 },
-		wheelToZoom: true,
-		arrowPrev: false,
-		arrowNext: false,
-		imageClickAction: 'close',
-		tapAction: 'close',
-		doubleTapAction: 'zoom',
-	})
-
-	lightbox.addFilter("domItemData", (itemData, element) => {
-		if (element instanceof HTMLImageElement) {
-			itemData.src = element.src
-
-			itemData.w = Number(element.naturalWidth || window.innerWidth)
-			itemData.h = Number(element.naturalHeight || window.innerHeight)
-
-			itemData.msrc = element.src
-		}
-
-		return itemData
-	})
-
-	lightbox.init()
-}
-
-const setup = () => {
-	if (!lightbox) {
-		createPhotoSwipe()
-	}
-	window.swup.hooks.on("page:view", () => {
-		createPhotoSwipe()
-	})
-
-	window.swup.hooks.on(
-		"content:replace",
-		() => {
-			lightbox?.destroy?.()
-		},
-		{ before: true },
-	)
-}
-
-if (window.swup) {
-	setup()
-} else {
-	document.addEventListener("swup:enable", setup)
-}
-</script>

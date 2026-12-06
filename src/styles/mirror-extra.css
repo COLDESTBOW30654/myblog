@@ -1,0 +1,46 @@
+@import "katex/dist/katex.css";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+
+.gallery-card[hidden],
+.archive-year-section[hidden],
+.archive-item-row[hidden] {
+	display: none;
+}
+
+.inline-icon-slot {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.expressive-code {
+	margin: 1.25rem 0;
+}
+
+.expressive-code .frame {
+	box-shadow: none !important;
+	border-radius: 0.75rem;
+}
+
+.expressive-code .title {
+	font-family: "JetBrains Mono Variable", var(--code-font-family, ui-monospace, monospace);
+}
+
+.prose .anchor {
+	opacity: 0;
+	margin-left: 0.25rem;
+	text-decoration: none;
+	transition: opacity 150ms ease;
+}
+
+.prose h1:hover .anchor,
+.prose h2:hover .anchor,
+.prose h3:hover .anchor,
+.prose h4:hover .anchor {
+	opacity: 0.75;
+}
+
+.floating-actions {
+	pointer-events: auto;
+}

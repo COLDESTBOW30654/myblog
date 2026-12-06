@@ -21,6 +21,9 @@ import {
 import { onMount } from "svelte";
 import type { LIGHT_DARK_MODE } from "@/types/config";
 
+type EmptyProps = Record<string, unknown>;
+const _props: EmptyProps = $props();
+
 let hue = $state(getHue());
 let theme = $state(getStoredTheme());
 let isRainbowMode = $state(getRainbowMode());

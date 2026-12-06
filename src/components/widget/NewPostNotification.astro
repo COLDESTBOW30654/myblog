@@ -80,6 +80,28 @@ import { Icon } from "astro-icon/components";
 <script>
     import * as Diff from 'diff';
 
+    interface RssPost {
+        id?: string;
+        title: string;
+        link: string;
+        guid: string;
+        pubDate: number;
+        description: string;
+        content: string;
+    }
+
+    interface CompositeDiff {
+        content?: Diff.Change[];
+        description?: Diff.Change[];
+        title?: Diff.Change[];
+    }
+
+    interface PostNotificationItem extends RssPost {
+        isUpdated: boolean;
+        diff?: Diff.Change[] | CompositeDiff;
+        diffType?: string;
+    }
+
     (async function() {
     const __diffLogEnabled = (() => {
         try {
@@ -91,7 +113,7 @@ import { Icon } from "astro-icon/components";
     })();
     const BASE_URL = import.meta.env.BASE_URL || '/';
     const basePath = String(BASE_URL).endsWith('/') ? String(BASE_URL).slice(0, -1) : String(BASE_URL);
-    const withBasePath = (pathname) => {
+    const withBasePath = (pathname: string): string => {
         const p = String(pathname || '');
         if (!basePath || basePath === '/' || !p.startsWith('/')) return p;
         if (p === basePath || p.startsWith(`${basePath}/`)) return p;
@@ -118,23 +140,24 @@ import { Icon } from "astro-icon/components";
     const STORE_OLD = 'posts';
     const STORE_NEW = 'posts_new';
     const LOCAL_STORAGE_KEY = 'blog-posts-cache'; 
-    const NOTIFICATION_ID = 'new-post-notification';
     const LIST_ID = 'new-post-list';
     
     const BASE_PATH = (import.meta.env.BASE_URL ?? '/');
     const SCOPE_ID = BASE_PATH.replace(/^\/+|\/+$/g, '') || 'root';
 
-    function openDB() {
+    function openDB(): Promise<IDBDatabase> {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open(DB_NAME, DB_VERSION);
             request.onerror = () => reject(request.error);
             request.onsuccess = () => resolve(request.result);
-            request.onupgradeneeded = (event) => {
-                const db = event.target.result;
-                const ensureStore = (name) => {
+            request.onupgradeneeded = (event: IDBVersionChangeEvent) => {
+                const req = event.target as IDBOpenDBRequest | null;
+                if (!req) return;
+                const db = req.result;
+                const ensureStore = (name: string) => {
                     if (db.objectStoreNames.contains(name)) {
-                        const existingStore = event.target.transaction.objectStore(name);
-                        if (existingStore.keyPath !== 'id') {
+                        const existingStore = req.transaction?.objectStore(name);
+                        if (existingStore && existingStore.keyPath !== 'id') {
                             db.deleteObjectStore(name);
                             db.createObjectStore(name, { keyPath: 'id' });
                         }
@@ -148,7 +171,7 @@ import { Icon } from "astro-icon/components";
         });
     }
 
-    function normalizeGuid(guid, link) {
+    function normalizeGuid(guid: string, link: string): string {
         const value = (guid || link || '').trim();
         if (!value) return '';
         try {
@@ -159,21 +182,21 @@ import { Icon } from "astro-icon/components";
         }
     }
 
-    function generateId(guid) {
+    function generateId(guid: string): string {
         return `${SCOPE_ID}:${guid}`;
     }
 
-    function getStoredPosts(db, storeName) {
+    function getStoredPosts(db: IDBDatabase, storeName: string): Promise<RssPost[]> {
         return new Promise((resolve, reject) => {
             const transaction = db.transaction([storeName], 'readonly');
             const store = transaction.objectStore(storeName);
             const request = store.getAll();
-            request.onsuccess = () => resolve(request.result);
+            request.onsuccess = () => resolve((request.result as RssPost[]) || []);
             request.onerror = () => reject(request.error);
         });
     }
 
-    function clearStore(db, storeName) {
+    function clearStore(db: IDBDatabase, storeName: string): Promise<void> {
         return new Promise((resolve, reject) => {
             const transaction = db.transaction([storeName], 'readwrite');
             const store = transaction.objectStore(storeName);
@@ -183,12 +206,12 @@ import { Icon } from "astro-icon/components";
         });
     }
 
-    function savePosts(db, storeName, posts) {
+    function savePosts(db: IDBDatabase, storeName: string, posts: RssPost[]): Promise<void> {
         return new Promise((resolve, reject) => {
             const transaction = db.transaction([storeName], 'readwrite');
             const store = transaction.objectStore(storeName);
             
-            posts.forEach(post => {
+            posts.forEach((post) => {
                 const itemToSave = { ...post, id: generateId(post.guid) };
                 store.put(itemToSave);
             });
@@ -198,7 +221,7 @@ import { Icon } from "astro-icon/components";
         });
     }
 
-    async function fetchRSS() {
+    async function fetchRSS(): Promise<RssPost[]> {
         try {
             const response = await fetch('/rss.xml', { cache: 'no-store' });
             const text = await response.text();
@@ -223,7 +246,7 @@ import { Icon } from "astro-icon/components";
                 const pubDate = new Date(item.querySelector('pubDate')?.textContent || '').getTime();
                 let description = item.querySelector('description')?.textContent || '';
                 
-                let contentEncoded = item.getElementsByTagNameNS('http://purl.org/rss/1.0/modules/content/', 'encoded')[0]?.textContent;
+                const contentEncoded = item.getElementsByTagNameNS('http://purl.org/rss/1.0/modules/content/', 'encoded')[0]?.textContent;
                 let content = contentEncoded || 
                                 item.getElementsByTagName('content:encoded')[0]?.textContent || 
                                 item.querySelector('content')?.textContent || '';
@@ -254,16 +277,16 @@ import { Icon } from "astro-icon/components";
         }
     }
 
-    function computeDiff(oldText, newText) {
+    function computeDiff(oldText: string, newText: string): Diff.Change[] | null {
         if (!oldText || !newText) return null;
 
-        const normalizeRaw = (text) => {
+        const normalizeRaw = (text: string) => {
             const s = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
             const lines = s.split("\n").map((line) => line.replace(/[ \t]+$/g, ""));
             return lines.join("\n").trim();
         };
 
-        const normalizeForDiffHtml = (html) => {
+        const normalizeForDiffHtml = (html: string) => {
             const raw = normalizeRaw(html);
             if (!raw) return "";
             const parser = new DOMParser();
@@ -271,7 +294,7 @@ import { Icon } from "astro-icon/components";
             const root = doc.body.firstElementChild;
             if (!root) return raw;
 
-            const lines = [];
+            const lines: string[] = [];
             for (const el of Array.from(root.children)) {
                 const htmlLine = String(el.outerHTML || "")
                     .replace(/\r\n/g, "\n")
@@ -300,17 +323,7 @@ import { Icon } from "astro-icon/components";
         return diffs;
     }
 
-    function escapeHtml(text) {
-        if (!text) return text;
-        return text
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
-
-    function showNotification(newPosts, timestamp, isFresh, initTime) {
+    function showNotification(newPosts: PostNotificationItem[], timestamp: number, isFresh: boolean, initTime: number) {
         const minimizedBtn = document.getElementById('notification-minimized');
         const panel = document.getElementById('notification-panel');
         const list = document.getElementById(LIST_ID);
@@ -321,9 +334,12 @@ import { Icon } from "astro-icon/components";
         const INIT_TIME_KEY = 'fuwari-notification-init-time';
         
         if (!minimizedBtn || !panel || !list) return;
+        const panelEl = panel;
+        const listEl = list;
+        const minimizedBtnEl = minimizedBtn;
         
         requestAnimationFrame(() => {
-            panel.classList.remove('translate-y-20', 'opacity-0');
+            panelEl.classList.remove('translate-y-20', 'opacity-0');
             dot?.classList.remove('translate-y-20', 'opacity-0');
         });
 
@@ -331,7 +347,7 @@ import { Icon } from "astro-icon/components";
         const checkTimeStr = new Date(timestamp).toLocaleString();
 
         if (newPosts.length === 0) {
-             list.innerHTML = `<div class="text-center text-gray-500 dark:text-gray-400 py-4">
+             listEl.innerHTML = `<div class="text-center text-gray-500 dark:text-gray-400 py-4">
                 <p class="text-sm font-medium mb-2">暂无文章更新</p>
                 <div class="text-xs opacity-70 bg-gray-100 dark:bg-gray-800 rounded px-2 py-1 inline-block">
                     ${initTimeStr} - ${checkTimeStr}
@@ -349,7 +365,7 @@ import { Icon } from "astro-icon/components";
                 <div class="opacity-70 text-[10px]">${initTimeStr} - ${checkTimeStr}</div>
             </div>`;
         
-        newPosts.forEach(post => {
+        newPosts.forEach((post) => {
             const isUpdated = post.isUpdated;
             const badge = isUpdated 
                 ? '<span class="text-xs bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 px-1.5 py-0.5 rounded ml-2">更新</span>'
@@ -389,7 +405,7 @@ import { Icon } from "astro-icon/components";
             </div>`;
         });
 
-        list.innerHTML = html;
+        listEl.innerHTML = html;
         
         if (newPosts.length > 0) {
              dot?.classList.remove('scale-0');
@@ -418,7 +434,7 @@ import { Icon } from "astro-icon/components";
             const estimatedWidthRem = 14 + Math.min(longestTitle, 30) * 0.2
             const estimatedWidthPx = estimatedWidthRem * rootFontSize
             const openWidthPx = Math.max(minPanelWidthPx, Math.min(maxPanelWidthPx, estimatedWidthPx))
-            panel.style.setProperty('--np-open-width', `${Math.round(openWidthPx)}px`)
+            panelEl.style.setProperty('--np-open-width', `${Math.round(openWidthPx)}px`)
 
             const sizer = document.createElement('div')
             sizer.style.position = 'fixed'
@@ -440,10 +456,10 @@ import { Icon } from "astro-icon/components";
                 clone.style.pointerEvents = 'auto'
                 clone.style.transform = 'none'
                 clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'))
-                const listEl = clone.querySelector('#new-post-list')
-                if (listEl instanceof HTMLElement) {
-                    listEl.style.maxHeight = 'none'
-                    listEl.style.overflow = 'visible'
+                const clonedListEl = clone.querySelector('#new-post-list')
+                if (clonedListEl instanceof HTMLElement) {
+                    clonedListEl.style.maxHeight = 'none'
+                    clonedListEl.style.overflow = 'visible'
                 }
             }
 
@@ -455,46 +471,48 @@ import { Icon } from "astro-icon/components";
             const maxPanelHeightPx = Math.min(window.innerHeight * 0.7, 34 * rootFontSize)
             const minPanelHeightPx = 10 * rootFontSize
             const openHeightPx = Math.max(minPanelHeightPx, Math.min(maxPanelHeightPx, measuredHeightPx))
-            panel.style.setProperty('--np-open-height', `${Math.round(openHeightPx)}px`)
+            panelEl.style.setProperty('--np-open-height', `${Math.round(openHeightPx)}px`)
         }
 
         function openPanel() {
             updatePanelTargetSize()
-            panel.classList.add('is-open');
-            const prevTimer = panel.getAttribute('data-open-timer');
+            panelEl.classList.add('is-open');
+            const prevTimer = panelEl.getAttribute('data-open-timer');
             if (prevTimer) {
                 clearTimeout(Number(prevTimer));
             }
             const timer = window.setTimeout(() => {
-                panel.classList.add('is-open-content');
-                panel.removeAttribute('data-open-timer');
+                panelEl.classList.add('is-open-content');
+                panelEl.removeAttribute('data-open-timer');
             }, 360);
-            panel.setAttribute('data-open-timer', String(timer));
+            panelEl.setAttribute('data-open-timer', String(timer));
         }
 
         function closePanel() {
-            const prevTimer = panel.getAttribute('data-open-timer');
+            const prevTimer = panelEl.getAttribute('data-open-timer');
             if (prevTimer) {
                 clearTimeout(Number(prevTimer));
-                panel.removeAttribute('data-open-timer');
+                panelEl.removeAttribute('data-open-timer');
             }
-            panel.classList.remove('is-open-content');
-            panel.classList.remove('is-open');
+            panelEl.classList.remove('is-open-content');
+            panelEl.classList.remove('is-open');
         }
 
         function setupEventListeners() {
-            minimizedBtn.onclick = () => {
-                if (!panel.classList.contains('is-open')) {
+            minimizedBtnEl.onclick = () => {
+                if (!panelEl.classList.contains('is-open')) {
                     openPanel();
                 } else {
                     closePanel();
                 }
             };
     
-            minimizeBtn.onclick = (e) => {
-                e.stopPropagation();
-                closePanel();
-            };
+            if (minimizeBtn) {
+                minimizeBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    closePanel();
+                };
+            }
 
             if (clearBtn) {
                 clearBtn.onclick = (e) => {
@@ -508,16 +526,16 @@ import { Icon } from "astro-icon/components";
                 };
             }
     
-            if (!list.hasAttribute('data-listening')) {
-                list.setAttribute('data-listening', 'true');
+            if (!listEl.hasAttribute('data-listening')) {
+                listEl.setAttribute('data-listening', 'true');
             }
 
-            if (!panel.hasAttribute('data-resize-listening')) {
+            if (!panelEl.hasAttribute('data-resize-listening')) {
                 window.addEventListener('resize', () => {
-                    if (!panel.classList.contains('is-open')) return
+                    if (!panelEl.classList.contains('is-open')) return
                     updatePanelTargetSize()
                 })
-                panel.setAttribute('data-resize-listening', 'true')
+                panelEl.setAttribute('data-resize-listening', 'true')
             }
         }
     }
@@ -528,19 +546,22 @@ import { Icon } from "astro-icon/components";
 
         if (isDevMode) {
             console.log('[Notification] Developer mode active');
-            const mockDiff = [
-                { value: "This is some unchanged text context.\n", added: undefined, removed: undefined },
-                { value: "This line was removed.\n", added: undefined, removed: true },
-                { value: "This line is new.\n", added: true, removed: undefined },
-                { value: "More unchanged text.\n", added: undefined, removed: undefined }
+            const mockDiff: Diff.Change[] = [
+                { value: "This is some unchanged text context.\n", added: false, removed: false, count: 1 },
+                { value: "This line was removed.\n", added: false, removed: true, count: 1 },
+                { value: "This line is new.\n", added: true, removed: false, count: 1 },
+                { value: "More unchanged text.\n", added: false, removed: false, count: 1 }
             ];
             
-            const mockPosts = [
-                { title: 'Test New Post 1', link: '#', guid: 'test-1', isUpdated: false },
+            const mockPosts: PostNotificationItem[] = [
+                { title: 'Test New Post 1', link: '#', guid: 'test-1', pubDate: Date.now(), description: '', content: '', isUpdated: false },
                 { 
                     title: 'Test Updated Post', 
                     link: '#', 
                     guid: 'test-2', 
+                    pubDate: Date.now(),
+                    description: '',
+                    content: '',
                     isUpdated: true,
                     diff: mockDiff
                 },
@@ -591,13 +612,13 @@ import { Icon } from "astro-icon/components";
         } else {
             await clearStore(db, STORE_NEW);
             await savePosts(db, STORE_NEW, currentPosts);
-            const storedMap = new Map(
-                storedPosts.map(p => [p.id || generateId(p.guid || p.link || p.title), p])
+            const storedMap = new Map<string, RssPost>(
+                storedPosts.map((p) => [p.id || generateId(p.guid || p.link || p.title), p])
             );
             
-            const detectedChanges = [];
+            const detectedChanges: PostNotificationItem[] = [];
 
-            currentPosts.forEach(post => {
+            currentPosts.forEach((post) => {
                 const stored = storedMap.get(generateId(post.guid));
                 if (!stored) {
                     detectedChanges.push({ ...post, isUpdated: false });
@@ -607,7 +628,7 @@ import { Icon } from "astro-icon/components";
                     const contentChanged = post.content !== stored.content;
                     
                     if (titleChanged || descriptionChanged || contentChanged) {
-                        const result = {};
+                        const result: CompositeDiff = {};
                         let hasChanges = false;
                         
                         if (contentChanged) {
@@ -684,8 +705,8 @@ import { Icon } from "astro-icon/components";
                 const persistedStateStr = localStorage.getItem(NOTIFICATION_STATE_KEY);
                 if (persistedStateStr) {
                     try {
-                        const state = JSON.parse(persistedStateStr);
-                        showNotification(state.items, state.timestamp, false, initTime);
+                        const state = JSON.parse(persistedStateStr) as { items: PostNotificationItem[]; timestamp: number };
+                        showNotification(state.items || [], state.timestamp || Date.now(), false, initTime);
                     } catch (e) {
                         console.error('Failed to parse notification state', e);
                         showNotification([], Date.now(), false, initTime);

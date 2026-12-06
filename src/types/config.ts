@@ -99,22 +99,13 @@ export type AnalyticsConfig = {
 	};
 };
 
-export type GitHubEditConfig = {
+export type SourceRepoConfig = {
 	enable: boolean;
 	baseUrl: string;
 };
 
-export type GiscusConfig = {
+export type LocalCommentsConfig = {
 	enable: boolean;
-	dataRepo: string;
-	dataRepoId: string;
-	dataCategory: string;
-	dataCategoryId: string;
-	dataMapping: string;
-	dataStrict: string;
-	dataReactionsEnabled: string;
-	dataEmitMetadata: string;
-	dataInputPosition: string;
-	dataLang: string;
-	dataLoading: string;
+	apiUrl: string;
+	turnstileSiteKey: string;
 };

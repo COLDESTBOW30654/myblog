@@ -1,0 +1,321 @@
+/**
+ * Fuwari & Misthaven 深度动效系统 (Ultra-Fluid Modern Motion Suite)
+ * 路径: blog/assets/css/motion-fuwari.css
+ * 遵循白鹿原嚒动效规范 (200~350ms, ease-out / cubic-bezier(0.16, 1, 0.3, 1))
+ */
+
+/* ==========================================================================
+   1. 顶部转场加载进度条 (Fuwari 顶部高光条)
+   ========================================================================== */
+.reading-progress-bar {
+    transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+}
+
+.reading-progress-bar.loading {
+    transition: width 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+    box-shadow: 0 0 12px var(--color-accent, #7BC67E), 0 0 4px var(--color-accent-strong, #5AA85E);
+}
+
+/* ==========================================================================
+   2. 页面容器 SPA 无缝转场动画 (Page Transitions)
+   ========================================================================== */
+.layout-container {
+    transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+}
+
+.layout-container.page-fade-out {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.995);
+}
+
+.layout-container.page-fade-in {
+    animation: fuwari-page-glide-in 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fuwari-page-glide-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.995);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ==========================================================================
+   3. 元素平滑渐入与级联瀑布动效 (Onload & Cascade Reveal)
+   ========================================================================== */
+@keyframes fuwari-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.onload-animation {
+    animation: fuwari-fade-in 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 滚动视口级联进场 */
+.reveal-item {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+}
+
+.reveal-item.revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   4. 搜索模态弹窗双向平滑关闭与开启 (Search Modal Dual-Direction Motion)
+   ========================================================================== */
+.search-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(17, 24, 39, 0.45);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                visibility 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.search-modal-backdrop.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.search-modal-backdrop.closing {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.search-modal-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    max-width: 580px;
+    width: 100%;
+    box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(123, 198, 126, 0.25);
+    overflow: hidden;
+    transform: scale(0.94) translateY(-14px);
+    opacity: 0;
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.search-modal-backdrop.active .search-modal-card {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+}
+
+.search-modal-backdrop.closing .search-modal-card {
+    transform: scale(0.95) translateY(-12px);
+    opacity: 0;
+}
+
+.search-input-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
+    transition: box-shadow 200ms ease;
+}
+
+.search-input-header:focus-within {
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+.search-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 200ms ease,
+                box-shadow 200ms ease,
+                color 200ms ease;
+}
+
+.search-tag-chip:hover {
+    transform: translateY(-2px);
+    background: var(--color-accent);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(123, 198, 126, 0.4);
+}
+
+/* ==========================================================================
+   5. 扩散微动效 (Expand Animation) 与按钮交互
+   ========================================================================== */
+.expand-animation {
+    position: relative;
+    overflow: hidden;
+    transform: translateZ(0);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+                background-color 180ms ease,
+                color 180ms ease,
+                border-color 180ms ease,
+                box-shadow 180ms ease;
+}
+
+.expand-animation:active {
+    transform: scale(0.96);
+}
+
+/* ==========================================================================
+   6. 卡片悬停与封面图柔和缩放
+   ========================================================================== */
+.post-card, .side-card, .prev-next-card, .category-card-item {
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 200ms ease;
+}
+
+.post-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(123, 198, 126, 0.25);
+}
+
+.post-card-thumb-wrap {
+    overflow: hidden;
+    position: relative;
+    border-radius: var(--radius-md);
+}
+
+.post-card-thumb-wrap img, .post-card-cover img {
+    transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), filter 320ms ease;
+}
+
+.post-card:hover .post-card-thumb-wrap img,
+.post-card:hover .post-card-cover img {
+    transform: scale(1.04);
+}
+
+.post-card:hover .post-action-btn {
+    transform: translateX(4px);
+}
+
+.post-action-btn {
+    transition: transform 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+/* ==========================================================================
+   7. 点赞心跳爆发与微粒子反馈 (Like Heart Burst & Pop)
+   ========================================================================== */
+@keyframes heartBurst {
+    0% {
+        transform: scale(1);
+    }
+    40% {
+        transform: scale(1.38);
+        filter: drop-shadow(0 0 10px rgba(225, 29, 72, 0.6));
+    }
+    70% {
+        transform: scale(0.92);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.heart-burst {
+    animation: heartBurst 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes likeRipple {
+    0% {
+        box-shadow: 0 0 0 0 rgba(123, 198, 126, 0.6);
+    }
+    100% {
+        box-shadow: 0 0 0 18px rgba(123, 198, 126, 0);
+    }
+}
+
+.like-btn-active {
+    animation: likeRipple 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ==========================================================================
+   8. 悬浮返回顶部按钮动态呼吸环
+   ========================================================================== */
+.back-to-top-btn {
+    transition: opacity 220ms ease,
+                transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 220ms ease,
+                border-color 220ms ease;
+}
+
+.back-to-top-btn:hover {
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 8px 24px rgba(123, 198, 126, 0.4);
+    border-color: var(--color-accent);
+}
+
+/* ==========================================================================
+   9. 骨架屏脉冲加载 (Skeleton Pulse)
+   ========================================================================== */
+@keyframes skeleton-pulse {
+    0%, 100% {
+        opacity: 0.65;
+    }
+    50% {
+        opacity: 0.28;
+    }
+}
+
+.skeleton-loading {
+    animation: skeleton-pulse 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    background: var(--color-accent-soft);
+    border-radius: var(--radius-md);
+}
+
+/* ==========================================================================
+   10. 主题切换圆形扩散扩散动效 (View Transition Theme Reveal)
+   ========================================================================== */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+    z-index: 1;
+}
+
+::view-transition-new(root) {
+    z-index: 9999;
+}
+
+.dark::view-transition-old(root) {
+    z-index: 9999;
+}
+
+.dark::view-transition-new(root) {
+    z-index: 1;
+}

@@ -1,0 +1,31 @@
+---
+import BlogIcon from "@components/misc/BlogIcon.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+---
+<MainGridLayout title="全站搜索" description="按关键词或标签快速检索全部文章">
+	<div class="reading-page-container">
+		<div class="side-card search-box-card onload-animation">
+			<form id="staticSearchForm" method="GET" action="/search" class="search-form">
+				<div class="search-input-wrap">
+					<input
+						type="text"
+						id="staticSearchInput"
+						name="q"
+						placeholder="输入关键词检索文章标题、摘要或标签..."
+						class="search-input"
+					/>
+					<span class="search-input-icon"><BlogIcon name="search" /></span>
+				</div>
+				<button type="submit" class="search-submit-btn expand-animation">
+					<span>搜索</span>
+				</button>
+			</form>
+		</div>
+
+		<div class="search-stats-row">
+			<span id="staticSearchSummary">正在加载全站索引...</span>
+		</div>
+
+		<div class="post-list" id="staticSearchResults"></div>
+	</div>
+</MainGridLayout>

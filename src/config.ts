@@ -1,9 +1,11 @@
 import type {
 	ExpressiveCodeConfig,
 	LicenseConfig,
+	LocalCommentsConfig,
 	NavBarConfig,
 	ProfileConfig,
 	SiteConfig,
+	SourceRepoConfig,
 } from "./types/config";
 import { LinkPreset } from "./types/config";
 
@@ -12,7 +14,7 @@ export const siteConfig: SiteConfig = {
 	subtitle: "白鹿原嚒的博客",
 	lang: "zh_CN",
 	themeColor: {
-		hue: 120, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
+		hue: 145, // Green/teal Liquid Glass accent matching blog.blym.top (#7BC67E)
 		fixed: false, // Hide the theme color picker for visitors
 	},
 	banner: {
@@ -48,6 +50,10 @@ export const navBarConfig: NavBarConfig = {
 		},
 		LinkPreset.blog,
 		LinkPreset.Archive,
+		{
+			name: "图库",
+			url: "/gallery",
+		},
 		{
 			name: "关于",
 			url: "/about",
@@ -112,23 +118,14 @@ export const analyticsConfig = {
 	},
 };
 
-export const gitHubEditConfig = {
+export const sourceRepoConfig: SourceRepoConfig = {
 	enable: true,
 	baseUrl:
 		"https://github.com/COLDESTBOW30654/myblog/blob/main/src/content/posts",
 };
 
-export const giscusConfig = {
+export const localCommentsConfig: LocalCommentsConfig = {
 	enable: true,
-	dataRepo: "COLDESTBOW30654/myblog",
-	dataRepoId: "R_kgDOLd4jdg",
-	dataCategory: "Announcements",
-	dataCategoryId: "DIC_kwDOLd4jds4Cgkim",
-	dataMapping: "url",
-	dataStrict: "0",
-	dataReactionsEnabled: "1",
-	dataEmitMetadata: "0",
-	dataInputPosition: "top",
-	dataLang: "zh-CN",
-	dataLoading: "lazy",
+	apiUrl: "https://blog.blym.top/api/comments.php",
+	turnstileSiteKey: "0x4AAAAAAGg3z34V4uRi-JMA",
 };
