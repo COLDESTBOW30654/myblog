@@ -1,36 +1,77 @@
 ---
 import BlogIcon from "@components/misc/BlogIcon.astro";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getSortedPostsList } from "@utils/content-utils";
+import {
+	getAllKnownCategories,
+	getCategoryMeta,
+	getSortedPostsList,
+} from "@utils/content-utils";
 
 const posts = await getSortedPostsList();
+const knownCats = getAllKnownCategories();
 const map = new Map<
 	string,
-	{ name: string; count: number; latestDate: string }
+	{
+		name: string;
+		slug: string;
+		description: string;
+		count: number;
+		latestDate: string;
+	}
 >();
+
+for (const c of knownCats) {
+	map.set(c.name, {
+		name: c.name,
+		slug: c.slug,
+		description: c.description || "",
+		count: 0,
+		latestDate: "暂无文章",
+	});
+}
 
 for (const post of posts) {
 	const name = String(post.data.category || "").trim() || "未分类";
+	const meta = getCategoryMeta(String(post.data.categorySlug || "").trim() || name);
+	const slug = (meta?.slug || String(post.data.categorySlug || "").trim() || name).trim();
 	const dateStr = new Date(post.data.published).toISOString().slice(0, 10);
 	const cur = map.get(name);
 	if (!cur) {
-		map.set(name, { name, count: 1, latestDate: dateStr });
+		map.set(name, {
+			name,
+			slug,
+			description: meta?.description || "",
+			count: 1,
+			latestDate: dateStr,
+		});
 	} else {
 		cur.count += 1;
-		if (dateStr > cur.latestDate) cur.latestDate = dateStr;
+		if (cur.latestDate === "暂无文章" || dateStr > cur.latestDate) {
+			cur.latestDate = dateStr;
+		}
 	}
 }
 
 const categories = Array.from(map.values()).sort((a, b) => b.count - a.count);
 ---
-<MainGridLayout title="专题分类" description={`按知识体系与技术领域整理的 ${categories.length} 个专题专栏`}>
+<MainGridLayout title="专题分类" description={`按内容专题整理的 ${categories.length} 个专栏`}>
+	<Fragment slot="head">
+		{categories.map((cat) => (
+			<link
+				rel="alternate"
+				type="application/rss+xml"
+				title={`${cat.name} · RSS 订阅`}
+				href={`/rss/category/${encodeURIComponent(cat.slug)}.xml`}
+			/>
+		))}
+	</Fragment>
 	<div class="reading-page-container">
 		<div class="reading-page-header onload-animation">
 			<h1 class="reading-page-title">
 				<span class="title-highlight">专题专栏矩阵</span>
 			</h1>
 			<p class="reading-page-subtitle">
-				按知识体系与技术领域系统整理的 {categories.length} 个专题专栏
+				按主题内容整理的 {categories.length} 个专题专栏
 			</p>
 		</div>
 
@@ -48,7 +89,9 @@ const categories = Array.from(map.values()).sort((a, b) => b.count - a.count);
 							<span class="category-card-count">{cat.count} 篇文章</span>
 						</div>
 						<h3 class="category-card-title">{cat.name}</h3>
-						<p class="category-card-desc">查看该专栏下的全部归档内容</p>
+						<p class="category-card-desc">
+							{cat.description || "查看该专栏下的全部归档内容"}
+						</p>
 						<div class="category-card-footer">
 							<span>最新更新</span>
 							<span class="category-card-date">
@@ -57,6 +100,29 @@ const categories = Array.from(map.values()).sort((a, b) => b.count - a.count);
 							</span>
 						</div>
 					</a>
+					<div class="category-card-meta-bar">
+						<div class="cat-rss-actions">
+							<a
+								href={`/rss/category/${encodeURIComponent(cat.slug)}.xml`}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="cat-rss-link"
+								title={`订阅「${cat.name}」分类 RSS`}
+							>
+								<BlogIcon name="rss" /> <span>分类 RSS 订阅</span>
+							</a>
+							<button
+								type="button"
+								class="cat-rss-copy-btn"
+								data-action="copy-rss-url"
+								data-rss-path={`/rss/category/${encodeURIComponent(cat.slug)}.xml`}
+								data-cat-name={cat.name}
+								title={`复制「${cat.name}」分类 RSS 地址`}
+							>
+								<BlogIcon name="copy" /> <span>复制地址</span>
+							</button>
+						</div>
+					</div>
 				</div>
 			))}
 		</div>

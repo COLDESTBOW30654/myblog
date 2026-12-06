@@ -1,7 +1,7 @@
 ---
 import BlogIcon from "@components/misc/BlogIcon.astro";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getSortedPostsList } from "../utils/content-utils";
+import { getCategoryMeta, getSortedPostsList } from "../utils/content-utils";
 import { getPostUrlBySlug } from "../utils/url-utils";
 
 const allPosts = await getSortedPostsList();
@@ -21,8 +21,9 @@ const years = Object.keys(archives).sort((a, b) => Number(b) - Number(a));
 				<span class="title-highlight">文章时光轴归档</span>
 			</h1>
 			<p class="reading-page-subtitle">
-				共记录了 {allPosts.length} 篇思考、架构与生活随笔
+				共记录了 {allPosts.length} 篇思考、创作与生活随笔
 			</p>
+			<div id="archiveCatRssBar" class="category-card-meta-bar" hidden></div>
 		</div>
 
 		<div class="archive-timeline" id="archiveTimelineRoot">
@@ -38,10 +39,14 @@ const years = Object.keys(archives).sort((a, b) => Number(b) - Number(a));
 						{archives[year].map((item) => {
 							const dateStr = new Date(item.data.published).toISOString().slice(5, 10);
 							const tagsStr = Array.isArray(item.data.tags) ? item.data.tags.join("|") : "";
+							const catName = String(item.data.category || "").trim();
+							const catMeta = catName ? getCategoryMeta(String(item.data.categorySlug || "").trim() || catName) : null;
+							const catSlug = String(catMeta?.slug || item.data.categorySlug || "").trim();
 							return (
 								<div
 									class="archive-item-row"
-									data-category={item.data.category || ""}
+									data-category={catName}
+									data-category-slug={catSlug}
 									data-tags={tagsStr}
 								>
 									<span class="archive-item-dot" aria-hidden="true"></span>

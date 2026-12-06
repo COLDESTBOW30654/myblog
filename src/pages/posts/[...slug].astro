@@ -283,7 +283,7 @@ const jsonLd = {
 				</div>
 			</article>
 
-			<!-- 跨源评论讨论区 (由 mirror-bridge.js 安全挂载至主动态源) -->
+			<!-- 安全嵌入式评论讨论区 (登录鉴权与内容渲染均隔离于主站域内) -->
 			<section
 				id="comments"
 				class="post-detail-card comments-card onload-animation"
@@ -293,96 +293,31 @@ const jsonLd = {
 					<h3 class="comments-title">
 						<BlogIcon name="comments" />
 						<span>交流讨论</span>
-						<span class="comments-count-badge" id="commentTotalCount">加载中</span>
+						<span class="comments-count-badge" id="commentTotalCount">讨论区</span>
 					</h3>
 					<span class="comments-guard-note">
 						<BlogIcon name="shield" />
-						<span>全链路词库审核与 Turnstile 防刷保护</span>
+						<span>请文明友善交流，支持登录后发表评论与回复</span>
 					</span>
 				</div>
 
-				<div class="comment-form-card">
-					<form id="commentForm">
-						<input type="hidden" name="slug" value={entry.slug} />
-						<input type="hidden" name="parent_id" id="commentParentId" value="0" />
-						<input type="hidden" name="source_domain" id="commentSourceDomain" value="" />
-						<input type="hidden" name="cf-turnstile-response" id="turnstileTokenInput" value="" />
-
-						<div id="replyingNotice" class="comment-replying-notice">
-							<span>正在回复 <strong id="replyAuthorName"></strong>：</span>
-							<button type="button" data-action="cancel-reply" class="comment-cancel-reply-btn">
-								<BlogIcon name="close" /> <span>取消回复</span>
-							</button>
-						</div>
-
-						<div class="comment-guest-grid" id="guestInputGrid">
-							<div>
-								<label for="commentAuthorName" class="comment-field-label">昵称 *</label>
-								<input
-									type="text"
-									name="author_name"
-									id="commentAuthorName"
-									placeholder="你的称呼"
-									required
-									class="comment-input"
-								/>
-							</div>
-							<div>
-								<label for="commentAuthorEmail" class="comment-field-label">邮箱（仅用于头像展示）</label>
-								<input
-									type="email"
-									name="author_email"
-									id="commentAuthorEmail"
-									placeholder="name@domain.com"
-									class="comment-input"
-								/>
-							</div>
-							<div>
-								<label for="commentAuthorUrl" class="comment-field-label">个人主页（可选）</label>
-								<input
-									type="url"
-									name="author_url"
-									id="commentAuthorUrl"
-									placeholder="https://..."
-									class="comment-input"
-								/>
-							</div>
-						</div>
-
-						<div class="comment-textarea-wrap">
-							<textarea
-								name="content"
-								id="commentContent"
-								rows={3}
-								placeholder="撰写友善的评论内容... 支持跨源同步提交至动态主站"
-								required
-								class="comment-textarea"
-							></textarea>
-						</div>
-
-						<div class="comment-submit-row">
-							<div
-								id="commentTurnstileContainer"
-								class="comment-turnstile-box"
-								data-sitekey={localCommentsConfig.turnstileSiteKey}
-								data-action="comment"
-							></div>
-
-							<div class="comment-submit-right">
-								<span id="turnstileStatusText" class="comment-turnstile-status">
-									<BlogIcon name="spinner" class="icon-spin" /> <span>人机验证加载中...</span>
-								</span>
-								<button type="submit" id="commentSubmitBtn" class="comment-submit-btn expand-animation">
-									<BlogIcon name="paper-plane" />
-									<span>发送评论</span>
-								</button>
-							</div>
-						</div>
-					</form>
+				<div class="comments-embed-wrap" id="commentsEmbedContainer">
+					<iframe
+						id="commentsEmbedFrame"
+						class="comments-embed-frame"
+						title={`「${entry.data.title}」评论区`}
+						src={`https://blog.blym.top/embed/comments.php?slug=${encodeURIComponent(entry.slug)}`}
+						loading="lazy"
+					></iframe>
 				</div>
-
-				<div id="commentsList" class="comments-tree-list">
-					<div class="comments-empty-state">正在同步评论讨论数据...</div>
+				<div class="comments-embed-fallback">
+					<a
+						href={`https://blog.blym.top/posts/${encodeURIComponent(entry.slug)}#comments`}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						如评论区未正常加载，可前往主站原文参与讨论
+					</a>
 				</div>
 			</section>
 		</div>

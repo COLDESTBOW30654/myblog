@@ -126,6 +126,6 @@ export const sourceRepoConfig: SourceRepoConfig = {
 
 export const localCommentsConfig: LocalCommentsConfig = {
 	enable: true,
-	apiUrl: "https://blog.blym.top/api/comments.php",
-	turnstileSiteKey: "0x4AAAAAAGg3z34V4uRi-JMA",
+	apiUrl: "https://blog.blym.top/embed/comments.php",
+	turnstileSiteKey: "",
 };

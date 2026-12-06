@@ -1,5 +1,6 @@
 ---
 import type { Page } from "astro";
+import BlogIcon from "../misc/BlogIcon.astro";
 import { url } from "../../utils/url-utils";
 
 interface Props {
@@ -10,9 +11,15 @@ interface Props {
 const { page, class: className } = Astro.props;
 const pages = Array.from({ length: page.lastPage }, (_, i) => i + 1);
 const pageUrl = (num: number) => (num === 1 ? url("/") : url(`/${num}`));
+const nextUrl = page.url.next ? page.url.next : "";
 ---
-{page.lastPage > 1 && (
-	<div class:list={["pagination-wrapper", className]}>
+<div
+	class:list={["pagination-wrapper", { "is-hidden": page.lastPage <= 1 }, className]}
+	id="classicPagination"
+	data-total-pages={page.lastPage}
+	data-current-page={page.currentPage}
+>
+	{page.lastPage > 1 && (
 		<div class="pagination-list">
 			{pages.map((p) => (
 				<a
@@ -24,5 +31,22 @@ const pageUrl = (num: number) => (num === 1 ? url("/") : url(`/${num}`));
 				</a>
 			))}
 		</div>
+	)}
+</div>
+
+<div
+	class:list={["infinite-scroll-sentinel", { "is-hidden": page.lastPage <= 1 }]}
+	id="infiniteScrollSentinel"
+	data-page={page.currentPage}
+	data-total-pages={page.lastPage}
+	data-total-posts={page.total}
+	data-next-url={nextUrl}
+>
+	<div class="infinite-scroll-loading is-hidden" id="infiniteLoadingIndicator">
+		<div class="infinite-spinner"></div>
+		<span>正在加载更多精彩内容...</span>
 	</div>
-)}
+	<div class:list={["infinite-scroll-end", { "is-hidden": page.currentPage < page.lastPage }]} id="infiniteEndIndicator">
+		<BlogIcon name="seedling" /> <span>已展现全部 {page.total} 篇文章</span>
+	</div>
+</div>

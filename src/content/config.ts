@@ -10,8 +10,11 @@ const postsCollection = defineCollection({
 		image: z.string().optional().default(""),
 		tags: z.array(z.string()).optional().default([]),
 		category: z.string().optional().nullable().default(""),
+		categorySlug: z.string().optional().default(""),
 		lang: z.string().optional().default(""),
 		pinned: z.boolean().optional().default(false),
+		hideOnHome: z.boolean().optional().default(false),
+		hideInRss: z.boolean().optional().default(false),
 
 		/* For internal use */
 		prevTitle: z.string().default(""),

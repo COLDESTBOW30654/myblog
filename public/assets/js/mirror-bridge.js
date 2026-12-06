@@ -7,17 +7,23 @@
     'use strict';
 
     const DEFAULT_API_BASE = 'https://blog.blym.top';
-    const DEFAULT_SITE_KEY = '0x4AAAAAAGg3z34V4uRi-JMA';
     const THEME_KEY = 'blym_blog_theme';
     const THEMES = ['system', 'light', 'dark'];
+    const PREF_STORAGE_KEY = 'blym_user_preferences';
+    const defaultUserPrefs = {
+        pagination: 'infinite',
+        smooth_scroll: true
+    };
 
     let crossOriginToken = '';
     let tokenExpiresAt = 0;
-    let activeTurnstileWidgetId = null;
     let searchIndexCache = null;
     let currentCalYear = new Date().getFullYear();
     let currentCalMonth = new Date().getMonth() + 1;
     let currentActiveAudio = null;
+    let currentUserPreferences = Object.assign({}, defaultUserPrefs);
+    let infiniteObserver = null;
+    let isLoadingMorePosts = false;
 
     function getMeta(name, fallback = '') {
         const el = document.querySelector(`meta[name="${name}"]`);
@@ -27,10 +33,6 @@
 
     function getApiBase() {
         return getMeta('blym-api-base', DEFAULT_API_BASE).replace(/\/+$/, '');
-    }
-
-    function getTurnstileSiteKey() {
-        return getMeta('blym-turnstile-sitekey', DEFAULT_SITE_KEY);
     }
 
     function svgHtml(name, extraClass = '') {
@@ -91,10 +93,29 @@
         }
     }
 
+    function getEffectiveThemeMode(theme) {
+        const t = theme || getSavedTheme();
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        return t === 'system' ? (prefersDark ? 'dark' : 'light') : (t === 'dark' ? 'dark' : 'light');
+    }
+
+    function syncEmbedCommentTheme(targetFrame, forcedTheme) {
+        const frame = targetFrame || document.getElementById('commentsEmbedFrame');
+        if (!frame || !frame.contentWindow) return;
+        const themeMode = forcedTheme === 'dark' || forcedTheme === 'light'
+            ? forcedTheme
+            : getEffectiveThemeMode();
+        try {
+            frame.contentWindow.postMessage(
+                { type: 'blym_embed_theme', theme: themeMode },
+                getApiBase()
+            );
+        } catch (_) {}
+    }
+
     function applyTheme(theme, clickEvent) {
         const root = document.documentElement;
-        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const effective = theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme;
+        const effective = getEffectiveThemeMode(theme);
 
         const updateDom = () => {
             if (effective === 'dark') {
@@ -126,6 +147,8 @@
         try {
             localStorage.setItem(THEME_KEY, theme);
         } catch (_) {}
+
+        syncEmbedCommentTheme(null, effective);
     }
 
     window.toggleThemeNext = function (e) {
@@ -429,14 +452,41 @@
             });
     }
 
+    function copyTextFallback(text, okMessage) {
+        const value = String(text || '');
+        if (!value) return;
+        const msg = okMessage || '已复制到剪贴板';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(() => showToast(msg)).catch(() => {
+                legacyCopy(value, msg);
+            });
+            return;
+        }
+        legacyCopy(value, msg);
+    }
+
+    function legacyCopy(value, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand('copy');
+            showToast(msg);
+        } catch (_) {
+            showToast('复制失败，请手动复制');
+        }
+        document.body.removeChild(ta);
+    }
+
     function copySidebarHitokoto() {
         const textEl = document.getElementById('sidebarQuoteText');
         const authorEl = document.getElementById('sidebarQuoteAuthor');
         if (!textEl) return;
         const full = `${textEl.textContent} ${authorEl ? authorEl.textContent : ''}`.trim();
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(full).then(() => showToast('一言已复制到剪贴板')).catch(() => {});
-        }
+        copyTextFallback(full, '一言已复制到剪贴板');
     }
 
     function renderCalendarGrid(data) {
@@ -657,35 +707,58 @@
         const viewEl = document.getElementById('postViewCount');
         const likeEl = document.getElementById('postLikeCount');
         const likeBtn = document.getElementById('postLikeBtn');
+        const syncKey = slug || String(postId || '');
+        const articleEl = document.querySelector('article[data-post-id], article[data-post-slug], #post-container');
+        if (articleEl && articleEl.dataset.statsSyncedFor === syncKey) return;
+        if (articleEl) articleEl.dataset.statsSyncedFor = syncKey;
 
-        try {
-            const payload = slug ? { slug } : { post_id: postId };
-            const res = await fetch(`${getApiBase()}/api/views.php`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+        const runSync = async () => {
+            try {
+                const payload = slug ? { slug } : { post_id: postId };
+                const res = await fetch(`${getApiBase()}/api/views.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data || !data.success) return;
+
+                if (data.cross_origin_token) {
+                    crossOriginToken = data.cross_origin_token;
+                    tokenExpiresAt = Number(data.token_expires_at || (Math.floor(Date.now() / 1000) + 3500));
+                }
+                if (viewEl && typeof data.views === 'number') {
+                    viewEl.textContent = data.views.toLocaleString();
+                }
+                if (likeEl && typeof data.likes === 'number') {
+                    likeEl.textContent = data.likes.toLocaleString();
+                }
+                if (likeBtn && data.post_id) {
+                    likeBtn.setAttribute('data-post-id', String(data.post_id));
+                }
+                if (data.has_liked) {
+                    applyLikeButtonState(likeBtn, true);
+                }
+            } catch (_) {}
+        };
+
+        const scheduleSync = () => {
+            setTimeout(() => {
+                runSync();
+            }, 1000);
+        };
+
+        if (document.visibilityState === 'hidden') {
+            document.addEventListener('visibilitychange', function onVisible() {
+                if (document.visibilityState === 'visible') {
+                    document.removeEventListener('visibilitychange', onVisible);
+                    scheduleSync();
+                }
             });
-            if (!res.ok) return;
-            const data = await res.json();
-            if (!data || !data.success) return;
-
-            if (data.cross_origin_token) {
-                crossOriginToken = data.cross_origin_token;
-                tokenExpiresAt = Number(data.token_expires_at || (Math.floor(Date.now() / 1000) + 3500));
-            }
-            if (viewEl && typeof data.views === 'number') {
-                viewEl.textContent = data.views.toLocaleString();
-            }
-            if (likeEl && typeof data.likes === 'number') {
-                likeEl.textContent = data.likes.toLocaleString();
-            }
-            if (likeBtn && data.post_id) {
-                likeBtn.setAttribute('data-post-id', String(data.post_id));
-            }
-            if (data.has_liked) {
-                applyLikeButtonState(likeBtn, true);
-            }
-        } catch (_) {}
+        } else {
+            scheduleSync();
+        }
     }
 
     async function handleLikePost() {
@@ -819,380 +892,291 @@
         } catch (_) {}
     }
 
-    function appendSafeCommentText(container, rawText) {
-        const normalized = String(rawText || '').replace(/<br\s*\/?>/gi, '\n');
-        const lines = normalized.split('\n');
-        lines.forEach((line, idx) => {
-            if (idx > 0) container.appendChild(document.createElement('br'));
-            container.appendChild(document.createTextNode(line));
-        });
-    }
+    function initEmbedComments() {
+        const frame = document.getElementById('commentsEmbedFrame');
+        if (!frame) return;
 
-    function createCommentNode(c, depth) {
-        const item = document.createElement('div');
-        item.className = 'comment-item' + (depth > 0 ? ' is-reply' : '');
-        item.id = `comment-${Number(c.id)}`;
-
-        const row = document.createElement('div');
-        row.className = 'comment-item-row';
-
-        const img = document.createElement('img');
-        img.className = 'comment-item-avatar';
-        img.width = 38;
-        img.height = 38;
-        img.loading = 'lazy';
-        img.alt = String(c.author_name || '访客');
-        img.src = safeHttpUrl(c.avatar) || 'https://cdn.blym.top/img/myicon.png';
-        row.appendChild(img);
-
-        const main = document.createElement('div');
-        main.className = 'comment-item-main';
-
-        const meta = document.createElement('div');
-        meta.className = 'comment-item-meta';
-
-        const safeAuthorHref = safeHttpUrl(c.author_url);
-        if (safeAuthorHref) {
-            const a = document.createElement('a');
-            a.className = 'comment-author-link';
-            a.href = safeAuthorHref;
-            a.target = '_blank';
-            a.rel = 'nofollow noopener noreferrer';
-            a.textContent = String(c.author_name || '匿名访客');
-            meta.appendChild(a);
-        } else {
-            const sp = document.createElement('span');
-            sp.className = 'comment-author-name';
-            sp.textContent = String(c.author_name || '匿名访客');
-            meta.appendChild(sp);
-        }
-
-        if (c.is_admin) {
-            const owner = document.createElement('span');
-            owner.className = 'comment-owner-badge';
-            owner.textContent = '博主';
-            meta.appendChild(owner);
-        }
-
-        const timeSpan = document.createElement('span');
-        timeSpan.className = 'comment-item-time';
-        timeSpan.textContent = String(c.created_at || '').slice(0, 16);
-        meta.appendChild(timeSpan);
-        main.appendChild(meta);
-
-        const contentDiv = document.createElement('div');
-        contentDiv.className = 'comment-item-content';
-        appendSafeCommentText(contentDiv, c.content);
-        main.appendChild(contentDiv);
-
-        const actionsDiv = document.createElement('div');
-        actionsDiv.className = 'comment-item-actions';
-
-        const replyBtn = document.createElement('button');
-        replyBtn.type = 'button';
-        replyBtn.className = 'comment-action-btn is-reply';
-        replyBtn.setAttribute('data-action', 'reply-comment');
-        replyBtn.setAttribute('data-comment-id', String(c.id));
-        replyBtn.setAttribute('data-author', String(c.author_name || ''));
-        setButtonIcon(replyBtn, 'reply', '回复');
-        actionsDiv.appendChild(replyBtn);
-
-        const likeBtn = document.createElement('button');
-        likeBtn.type = 'button';
-        likeBtn.className = 'comment-action-btn is-like';
-        likeBtn.setAttribute('data-action', 'like-comment');
-        likeBtn.setAttribute('data-comment-id', String(c.id));
-        const likeSlot = document.createElement('span');
-        likeSlot.className = 'inline-icon-slot';
-        likeSlot.setAttribute('aria-hidden', 'true');
-        likeSlot.innerHTML = svgHtml('thumbs-up');
-        const likeCountSpan = document.createElement('span');
-        likeCountSpan.id = `commentLikes_${Number(c.id)}`;
-        likeCountSpan.textContent = String(Number(c.likes || 0));
-        likeBtn.appendChild(likeSlot);
-        likeBtn.appendChild(document.createTextNode(' '));
-        likeBtn.appendChild(likeCountSpan);
-        actionsDiv.appendChild(likeBtn);
-
-        main.appendChild(actionsDiv);
-        row.appendChild(main);
-        item.appendChild(row);
-
-        if (Array.isArray(c.children) && c.children.length > 0) {
-            const childWrap = document.createElement('div');
-            childWrap.className = 'comment-children';
-            c.children.forEach((child) => {
-                childWrap.appendChild(createCommentNode(child, depth + 1));
+        if (frame.dataset.themeBound !== '1') {
+            frame.dataset.themeBound = '1';
+            frame.addEventListener('load', () => {
+                syncEmbedCommentTheme(frame);
             });
-            item.appendChild(childWrap);
         }
+        syncEmbedCommentTheme(frame);
 
-        return item;
-    }
+        if (window._mirrorEmbedMsgBound) return;
+        window._mirrorEmbedMsgBound = true;
 
-    async function loadRemoteComments(slug) {
-        const listEl = document.getElementById('commentsList');
-        const totalBadge = document.getElementById('commentTotalCount');
-        if (!listEl || !slug) return;
+        window.addEventListener('message', (event) => {
+            if (event.origin !== getApiBase()) return;
+            const data = event.data;
+            if (!data || typeof data !== 'object' || data.type !== 'blym_comments_meta') return;
 
-        try {
-            const res = await fetch(`${getApiBase()}/api/comments.php?action=tree&slug=${encodeURIComponent(slug)}`);
-            if (!res.ok) throw new Error('Comment load failed');
-            const payload = await res.json();
-            if (!payload || !payload.success || !payload.data) throw new Error('Invalid payload');
-
-            const data = payload.data;
-            if (payload.cross_origin_token || data.cross_origin_token) {
-                crossOriginToken = payload.cross_origin_token || data.cross_origin_token;
-                tokenExpiresAt = Number(payload.token_expires_at || data.token_expires_at || (Math.floor(Date.now() / 1000) + 3500));
-            }
-
-            if (totalBadge) {
-                totalBadge.textContent = `${Number(data.top_count ?? data.total_count ?? 0)} 条主楼`;
-            }
-
-            const tree = Array.isArray(data.comments_tree) ? data.comments_tree : [];
-            listEl.textContent = '';
-
-            if (tree.length === 0) {
-                const emptyDiv = document.createElement('div');
-                emptyDiv.className = 'comments-empty-state';
-                const iconDiv = document.createElement('div');
-                iconDiv.className = 'comments-empty-icon';
-                iconDiv.innerHTML = svgHtml('comment-dots');
-                emptyDiv.appendChild(iconDiv);
-                emptyDiv.appendChild(document.createTextNode('暂无评论，欢迎抢占沙发留下你的见解。'));
-                listEl.appendChild(emptyDiv);
+            const activeFrame = document.getElementById('commentsEmbedFrame');
+            if (!activeFrame || (activeFrame.contentWindow && event.source !== activeFrame.contentWindow)) {
                 return;
             }
 
-            tree.forEach((node) => {
-                listEl.appendChild(createCommentNode(node, 0));
-            });
-        } catch (_) {
-            if (listEl && listEl.children.length === 0) {
-                const errDiv = document.createElement('div');
-                errDiv.className = 'comments-empty-state';
-                errDiv.textContent = '评论列表加载失败，请确认网络连通后刷新重试。';
-                listEl.appendChild(errDiv);
+            const rawHeight = parseInt(data.height || '320', 10);
+            if (Number.isFinite(rawHeight) && rawHeight > 0) {
+                activeFrame.style.height = `${Math.max(240, Math.min(8000, rawHeight))}px`;
             }
-        }
-    }
 
-    function ensureTurnstileScript() {
-        if (window.turnstile && typeof window.turnstile.render === 'function') {
-            return Promise.resolve(true);
-        }
-        if (window._blymTurnstilePromise) return window._blymTurnstilePromise;
-        window._blymTurnstilePromise = new Promise((resolve) => {
-            const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
-            if (existing) {
-                const checkTimer = setInterval(() => {
-                    if (window.turnstile && typeof window.turnstile.render === 'function') {
-                        clearInterval(checkTimer);
-                        resolve(true);
-                    }
-                }, 150);
-                setTimeout(() => { clearInterval(checkTimer); resolve(Boolean(window.turnstile)); }, 8000);
-                return;
+            const badge = document.getElementById('commentTotalCount');
+            if (badge) {
+                const topCount = Number(data.top_count ?? data.total_count ?? 0);
+                badge.textContent = `${Number.isFinite(topCount) ? topCount : 0} 条主楼`;
             }
-            const sc = document.createElement('script');
-            sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-            sc.async = true;
-            sc.defer = true;
-            sc.onload = () => resolve(true);
-            sc.onerror = () => resolve(false);
-            document.head.appendChild(sc);
+
+            syncEmbedCommentTheme(activeFrame);
         });
-        return window._blymTurnstilePromise;
     }
 
-    function setTurnstileStatus(kind, msg) {
-        const statusText = document.getElementById('turnstileStatusText');
-        if (!statusText) return;
-        const iconName = kind === 'ok' ? 'check-circle' : (kind === 'warn' ? 'warning' : 'spinner');
-        const extraCls = kind === 'loading' ? 'icon-spin' : '';
-        setButtonIcon(statusText, iconName, msg, extraCls);
-        statusText.classList.remove('is-ok', 'is-warn');
-        if (kind === 'ok') statusText.classList.add('is-ok');
-        if (kind === 'warn') statusText.classList.add('is-warn');
-    }
-
-    function setReplyTo(parentId, authorName) {
-        const pidEl = document.getElementById('commentParentId');
-        const nameEl = document.getElementById('replyAuthorName');
-        const noticeEl = document.getElementById('replyingNotice');
-        const contentEl = document.getElementById('commentContent');
-        if (pidEl) pidEl.value = String(parentId || 0);
-        if (nameEl) nameEl.textContent = authorName || '';
-        if (noticeEl) noticeEl.style.display = 'flex';
-        if (contentEl) contentEl.focus();
-    }
-
-    function cancelReply() {
-        const pidEl = document.getElementById('commentParentId');
-        const noticeEl = document.getElementById('replyingNotice');
-        if (pidEl) pidEl.value = '0';
-        if (noticeEl) noticeEl.style.display = 'none';
-    }
-
-    async function likeRemoteComment(commentId, btnEl) {
-        const { slug } = getCurrentPostContext();
+    function loadUserPreferences() {
         try {
-            const token = await ensureCrossOriginToken(slug);
-            const headers = { 'Content-Type': 'application/json' };
-            if (token) headers['X-Cross-Origin-Token'] = token;
-
-            const res = await fetch(`${getApiBase()}/api/comments.php?action=like`, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    comment_id: commentId,
-                    source_domain: window.location.hostname || 'blog.119567.xyz',
-                    cross_origin_token: token
-                })
-            });
-            const data = await res.json();
-            if (data && data.success) {
-                const countEl = document.getElementById(`commentLikes_${commentId}`);
-                const nextVal = (data.data && data.data.likes !== undefined) ? data.data.likes : data.likes;
-                if (countEl && nextVal !== undefined) countEl.textContent = String(nextVal);
-                if (btnEl) {
-                    btnEl.classList.add('is-reply');
-                    const icon = btnEl.querySelector('svg');
-                    if (icon) icon.classList.add('heart-burst');
+            const raw = localStorage.getItem(PREF_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    currentUserPreferences = Object.assign({}, defaultUserPrefs, parsed);
                 }
-            } else {
-                showToast((data && data.message) || '操作失败');
             }
-        } catch (_) {
-            showToast('网络请求异常');
-        }
+        } catch (_) {}
+        applyUserPreferencesToUI();
     }
 
-    async function initMirrorComments() {
-        const section = document.getElementById('comments');
-        const form = document.getElementById('commentForm');
-        const container = document.getElementById('commentTurnstileContainer');
-        const { slug } = getCurrentPostContext();
-        if (!section || !form || !slug) return;
+    function saveUserPreferences(patch) {
+        currentUserPreferences = Object.assign({}, currentUserPreferences, patch);
+        try {
+            localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(currentUserPreferences));
+        } catch (_) {}
+        applyUserPreferencesToUI();
+        showToast('阅读偏好设置已保存！');
+    }
 
-        loadRemoteComments(slug);
+    function applyUserPreferencesToUI() {
+        const classicPag = document.getElementById('classicPagination');
+        const sentinel = document.getElementById('infiniteScrollSentinel');
+        const postStream = document.getElementById('post-stream');
 
-        const domainInput = document.getElementById('commentSourceDomain');
-        if (domainInput) {
-            domainInput.value = window.location.hostname || 'blog.119567.xyz';
-        }
+        document.documentElement.classList.toggle('no-smooth-scroll', currentUserPreferences.smooth_scroll === false);
 
-        if (activeTurnstileWidgetId !== null && window.turnstile && typeof window.turnstile.remove === 'function') {
-            try { window.turnstile.remove(activeTurnstileWidgetId); } catch (_) {}
-            activeTurnstileWidgetId = null;
-        }
+        if (postStream && (classicPag || sentinel)) {
+            const totalPages = parseInt(
+                (sentinel && sentinel.getAttribute('data-total-pages')) ||
+                (classicPag && classicPag.getAttribute('data-total-pages')) ||
+                '1',
+                10
+            );
+            const currentPage = parseInt(
+                (sentinel && sentinel.getAttribute('data-page')) ||
+                (classicPag && classicPag.getAttribute('data-current-page')) ||
+                '1',
+                10
+            );
 
-        if (container) {
-            container.textContent = '';
-            const loaded = await ensureTurnstileScript();
-            if (loaded && window.turnstile && typeof window.turnstile.render === 'function') {
-                const sitekey = container.getAttribute('data-sitekey') || getTurnstileSiteKey();
-                const action = container.getAttribute('data-action') || 'comment';
-                const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-                try {
-                    activeTurnstileWidgetId = window.turnstile.render(container, {
-                        sitekey,
-                        action,
-                        theme,
-                        callback: (token) => {
-                            const input = document.getElementById('turnstileTokenInput');
-                            if (input) input.value = token || '';
-                            setTurnstileStatus('ok', '人机验证已通过');
-                        },
-                        'expired-callback': () => {
-                            const input = document.getElementById('turnstileTokenInput');
-                            if (input) input.value = '';
-                            setTurnstileStatus('warn', '验证已过期或待校验');
-                        },
-                        'error-callback': () => {
-                            const input = document.getElementById('turnstileTokenInput');
-                            if (input) input.value = '';
-                            setTurnstileStatus('warn', '人机校验未就绪');
+            if (currentUserPreferences.pagination === 'infinite') {
+                if (classicPag) classicPag.classList.add('is-hidden');
+                if (sentinel) {
+                    if (totalPages > 1) {
+                        sentinel.classList.remove('is-hidden');
+                        if (currentPage >= totalPages) {
+                            const loadingEl = document.getElementById('infiniteLoadingIndicator');
+                            const endEl = document.getElementById('infiniteEndIndicator');
+                            if (loadingEl) loadingEl.classList.add('is-hidden');
+                            if (endEl) endEl.classList.remove('is-hidden');
+                        } else {
+                            initInfiniteScrollObserver();
                         }
-                    });
-                } catch (_) {}
-            } else {
-                setTurnstileStatus('warn', 'Turnstile 组件加载超时');
-            }
-        }
-
-        if (form.dataset.bound !== '1') {
-            form.dataset.bound = '1';
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const tsVal = (document.getElementById('turnstileTokenInput')?.value || '').trim();
-                if (!tsVal) {
-                    showToast('请先完成 Cloudflare 人机安全校验后再发送评论');
-                    return;
-                }
-
-                const submitBtn = document.getElementById('commentSubmitBtn');
-                if (submitBtn) {
-                    submitBtn.disabled = true;
-                    setButtonIcon(submitBtn, 'spinner', '提交中...', 'icon-spin');
-                }
-
-                try {
-                    const token = await ensureCrossOriginToken(slug);
-                    const fd = new FormData(form);
-                    fd.set('slug', slug);
-                    fd.set('source_domain', window.location.hostname || 'blog.119567.xyz');
-                    if (token) fd.set('cross_origin_token', token);
-
-                    const res = await fetch(`${getApiBase()}/api/comments.php?action=submit`, {
-                        method: 'POST',
-                        headers: token ? { 'X-Cross-Origin-Token': token } : {},
-                        body: fd
-                    });
-                    const data = await res.json();
-                    if (data && data.success) {
-                        showToast(data.message || '评论已提交');
-                        form.reset();
-                        if (domainInput) domainInput.value = window.location.hostname || 'blog.119567.xyz';
-                        cancelReply();
-                        const tsInput = document.getElementById('turnstileTokenInput');
-                        if (tsInput) tsInput.value = '';
-                        setTurnstileStatus('warn', '请重新完成校验');
-                        if (window.turnstile && typeof window.turnstile.reset === 'function') {
-                            try { window.turnstile.reset(activeTurnstileWidgetId); } catch (_) {}
-                        }
-                        await loadRemoteComments(slug);
                     } else {
-                        showToast((data && data.message) || '评论提交失败，请检查内容后重试');
-                        if (window.turnstile && typeof window.turnstile.reset === 'function') {
-                            try { window.turnstile.reset(activeTurnstileWidgetId); } catch (_) {}
-                        }
-                    }
-                } catch (_) {
-                    showToast('网络请求异常，评论发送失败');
-                } finally {
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        setButtonIcon(submitBtn, 'paper-plane', '发送评论');
+                        sentinel.classList.add('is-hidden');
                     }
                 }
-            });
+            } else {
+                if (classicPag) {
+                    classicPag.classList.toggle('is-hidden', totalPages <= 1);
+                }
+                if (sentinel) sentinel.classList.add('is-hidden');
+                if (infiniteObserver) {
+                    infiniteObserver.disconnect();
+                    infiniteObserver = null;
+                }
+            }
         }
 
-        if (section.dataset.delegated !== '1') {
-            section.dataset.delegated = '1';
-            section.addEventListener('click', (e) => {
-                const btn = e.target.closest('[data-action]');
-                if (!btn) return;
-                const act = btn.getAttribute('data-action');
-                const cid = parseInt(btn.getAttribute('data-comment-id') || '0', 10);
-                if (act === 'cancel-reply') cancelReply();
-                else if (act === 'reply-comment' && cid) setReplyTo(cid, btn.getAttribute('data-author') || '');
-                else if (act === 'like-comment' && cid) likeRemoteComment(cid, btn);
-            });
+        const modeInfiniteBtn = document.getElementById('prefBtnInfinite');
+        const modeClassicBtn = document.getElementById('prefBtnClassic');
+        if (modeInfiniteBtn && modeClassicBtn) {
+            modeInfiniteBtn.classList.toggle('active', currentUserPreferences.pagination === 'infinite');
+            modeClassicBtn.classList.toggle('active', currentUserPreferences.pagination === 'classic');
         }
+
+        const smoothCheck = document.getElementById('prefCheckSmoothScroll');
+        if (smoothCheck) {
+            smoothCheck.checked = currentUserPreferences.smooth_scroll !== false;
+        }
+    }
+
+    function initInfiniteScrollObserver() {
+        const sentinel = document.getElementById('infiniteScrollSentinel');
+        const postStream = document.getElementById('post-stream');
+        if (!sentinel || !postStream || currentUserPreferences.pagination !== 'infinite') return;
+
+        if (infiniteObserver) {
+            infiniteObserver.disconnect();
+            infiniteObserver = null;
+        }
+
+        const currentPage = parseInt(sentinel.getAttribute('data-page') || '1', 10);
+        const totalPages = parseInt(sentinel.getAttribute('data-total-pages') || '1', 10);
+        const nextUrl = (sentinel.getAttribute('data-next-url') || '').trim();
+        if (!nextUrl || currentPage >= totalPages) {
+            const loadingEl = document.getElementById('infiniteLoadingIndicator');
+            const endEl = document.getElementById('infiniteEndIndicator');
+            if (loadingEl) loadingEl.classList.add('is-hidden');
+            if (endEl) endEl.classList.remove('is-hidden');
+            return;
+        }
+
+        if (!('IntersectionObserver' in window)) return;
+
+        infiniteObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting && !isLoadingMorePosts) {
+                    loadNextStaticPostPage();
+                }
+            });
+        }, { rootMargin: '220px 0px', threshold: 0.05 });
+
+        infiniteObserver.observe(sentinel);
+    }
+
+    async function loadNextStaticPostPage() {
+        const sentinel = document.getElementById('infiniteScrollSentinel');
+        const postStream = document.getElementById('post-stream');
+        const loadingEl = document.getElementById('infiniteLoadingIndicator');
+        const endEl = document.getElementById('infiniteEndIndicator');
+        if (!sentinel || !postStream || isLoadingMorePosts) return;
+
+        const currentPage = parseInt(sentinel.getAttribute('data-page') || '1', 10);
+        const totalPages = parseInt(sentinel.getAttribute('data-total-pages') || '1', 10);
+        const nextUrl = (sentinel.getAttribute('data-next-url') || '').trim();
+        const safeNextUrl = safeHttpUrl(nextUrl);
+
+        if (!safeNextUrl || currentPage >= totalPages) {
+            if (loadingEl) loadingEl.classList.add('is-hidden');
+            if (endEl) endEl.classList.remove('is-hidden');
+            if (infiniteObserver) {
+                infiniteObserver.disconnect();
+                infiniteObserver = null;
+            }
+            return;
+        }
+
+        isLoadingMorePosts = true;
+        if (loadingEl) loadingEl.classList.remove('is-hidden');
+        if (endEl) endEl.classList.add('is-hidden');
+
+        try {
+            const res = await fetch(safeNextUrl, { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const html = await res.text();
+            const parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+            const nextCards = parsedDoc.querySelectorAll('#post-stream > article.post-card, #post-stream > .post-card');
+
+            nextCards.forEach((card) => {
+                const imported = document.importNode(card, true);
+                imported.classList.add('onload-animation');
+                postStream.appendChild(imported);
+            });
+
+            const nextSentinel = parsedDoc.getElementById('infiniteScrollSentinel');
+            const nextPageNum = nextSentinel
+                ? parseInt(nextSentinel.getAttribute('data-page') || String(currentPage + 1), 10)
+                : currentPage + 1;
+            const nextPageHref = nextSentinel ? (nextSentinel.getAttribute('data-next-url') || '').trim() : '';
+
+            sentinel.setAttribute('data-page', String(nextPageNum));
+            sentinel.setAttribute('data-next-url', nextPageHref);
+
+            if (window.Icon && typeof window.Icon.replace === 'function') {
+                window.Icon.replace();
+            }
+            initScrollReveal();
+
+            if (!nextPageHref || nextPageNum >= totalPages || nextCards.length === 0) {
+                if (endEl) endEl.classList.remove('is-hidden');
+                if (infiniteObserver) {
+                    infiniteObserver.disconnect();
+                    infiniteObserver = null;
+                }
+            }
+        } catch (err) {
+            console.warn('Static infinite scroll failed:', err);
+        } finally {
+            isLoadingMorePosts = false;
+            if (loadingEl) loadingEl.classList.add('is-hidden');
+        }
+    }
+
+    function closeUserPreferencesModal() {
+        const modal = document.getElementById('userPreferencesModal');
+        if (modal) modal.classList.remove('active');
+    }
+
+    function openUserPreferencesModal() {
+        let modal = document.getElementById('userPreferencesModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'userPreferencesModal';
+            modal.className = 'user-prefs-backdrop';
+            modal.innerHTML = `
+                <div class="user-prefs-card" role="dialog" aria-modal="true" aria-labelledby="userPrefsModalTitle">
+                    <div class="user-prefs-header">
+                        <h4 class="user-prefs-title" id="userPrefsModalTitle">${svgHtml('sliders')} <span>读者个性化偏好设置</span></h4>
+                        <button type="button" class="studio-submodal-close" id="prefCloseBtn" aria-label="关闭偏好设置">${svgHtml('close')}</button>
+                    </div>
+                    <div class="user-prefs-body">
+                        <div class="pref-group">
+                            <label class="pref-label">${svgHtml('scroll')} <span>博客文章翻页浏览方式</span></label>
+                            <p class="pref-desc">选择符合你阅读习惯的翻页模式，设置将保存在当前浏览器。</p>
+                            <div class="pref-segmented-control">
+                                <button type="button" class="pref-segment-btn" id="prefBtnInfinite">
+                                    ${svgHtml('water')} <span>无尽瀑布流模式</span>
+                                </button>
+                                <button type="button" class="pref-segment-btn" id="prefBtnClassic">
+                                    ${svgHtml('list-ol')} <span>经典按需分页</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pref-group">
+                            <div class="pref-switch-row">
+                                <div class="pref-switch-text">
+                                    <span class="pref-switch-title">${svgHtml('feather')} <span>原生平滑滚动</span></span>
+                                    <span class="pref-desc">启用浏览器原生平滑锚点与跳转过渡</span>
+                                </div>
+                                <input type="checkbox" id="prefCheckSmoothScroll" class="pref-checkbox-input">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            const card = modal.querySelector('.user-prefs-card');
+            if (card) card.addEventListener('click', (ev) => ev.stopPropagation());
+            const closeBtn = modal.querySelector('#prefCloseBtn');
+            if (closeBtn) closeBtn.addEventListener('click', closeUserPreferencesModal);
+            const infBtn = modal.querySelector('#prefBtnInfinite');
+            if (infBtn) infBtn.addEventListener('click', () => saveUserPreferences({ pagination: 'infinite' }));
+            const clsBtn = modal.querySelector('#prefBtnClassic');
+            if (clsBtn) clsBtn.addEventListener('click', () => saveUserPreferences({ pagination: 'classic' }));
+            const smoothChk = modal.querySelector('#prefCheckSmoothScroll');
+            if (smoothChk) smoothChk.addEventListener('change', (ev) => saveUserPreferences({ smooth_scroll: Boolean(ev.target.checked) }));
+            modal.addEventListener('click', closeUserPreferencesModal);
+            document.body.appendChild(modal);
+        }
+        applyUserPreferencesToUI();
+        modal.classList.add('active');
     }
 
     function initPostEnhancements() {
@@ -1640,23 +1624,63 @@
         const root = document.getElementById('archiveTimelineRoot');
         if (!root) return;
         const params = new URLSearchParams(window.location.search);
-        const cat = (params.get('category') || '').trim().toLowerCase();
+        const catRaw = (params.get('category') || '').trim();
+        const cat = catRaw.toLowerCase();
         const tag = (params.get('tag') || '').trim().toLowerCase();
-        if (!cat && !tag) return;
+        const rssBar = document.getElementById('archiveCatRssBar');
+        if (!cat && !tag) {
+            if (rssBar) rssBar.hidden = true;
+            return;
+        }
 
+        let matchedSlug = '';
+        let matchedCatName = catRaw;
         root.querySelectorAll('.archive-year-section').forEach((sec) => {
             let visibleCount = 0;
             sec.querySelectorAll('.archive-item-row').forEach((row) => {
                 const rowCat = (row.getAttribute('data-category') || '').toLowerCase();
+                const rowCatSlug = (row.getAttribute('data-category-slug') || '').toLowerCase();
                 const rowTags = (row.getAttribute('data-tags') || '').toLowerCase().split('|').filter(Boolean);
-                const matchCat = !cat || rowCat === cat;
+                const matchCat = !cat || rowCat === cat || (rowCatSlug && rowCatSlug === cat);
                 const matchTag = !tag || rowTags.includes(tag);
                 const ok = matchCat && matchTag;
                 row.hidden = !ok;
-                if (ok) visibleCount++;
+                if (ok) {
+                    visibleCount++;
+                    if (!matchedSlug) matchedSlug = row.getAttribute('data-category-slug') || '';
+                    if (!matchedCatName) matchedCatName = row.getAttribute('data-category') || catRaw;
+                }
             });
             sec.hidden = visibleCount === 0;
         });
+
+        if (rssBar && cat) {
+            const finalSlug = matchedSlug || catRaw;
+            const rssPath = `/rss/category/${encodeURIComponent(finalSlug)}.xml`;
+            rssBar.textContent = '';
+            const actions = document.createElement('div');
+            actions.className = 'cat-rss-actions';
+
+            const link = document.createElement('a');
+            link.href = rssPath;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'cat-rss-pill';
+            setButtonIcon(link, 'rss', `订阅「${matchedCatName}」RSS`);
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'cat-rss-copy-btn';
+            copyBtn.setAttribute('data-action', 'copy-rss-url');
+            copyBtn.setAttribute('data-rss-path', rssPath);
+            copyBtn.setAttribute('data-cat-name', matchedCatName);
+            setButtonIcon(copyBtn, 'copy', '复制链接');
+
+            actions.appendChild(link);
+            actions.appendChild(copyBtn);
+            rssBar.appendChild(actions);
+            rssBar.hidden = false;
+        }
     }
 
     function initStaticGalleryFilter() {
@@ -1694,6 +1718,7 @@
             } else if (e.key === 'Escape') {
                 closeSearchModal();
                 closeLightbox();
+                closeUserPreferencesModal();
             }
         });
 
@@ -1757,6 +1782,9 @@
                 case 'open-search':
                     openSearchModal();
                     break;
+                case 'open-prefs':
+                    openUserPreferencesModal();
+                    break;
                 case 'scroll-to-top':
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     break;
@@ -1782,9 +1810,14 @@
                     break;
                 case 'copy-post-link': {
                     const url = actionEl.getAttribute('data-post-url') || window.location.href;
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                        navigator.clipboard.writeText(url).then(() => showToast('已复制文章链接到剪贴板！')).catch(() => {});
-                    }
+                    copyTextFallback(url, '已复制文章链接到剪贴板！');
+                    break;
+                }
+                case 'copy-rss-url': {
+                    const rawPath = actionEl.getAttribute('data-rss-path') || '';
+                    const rssUrl = rawPath ? new URL(rawPath, window.location.origin).href : `${window.location.origin}/rss.xml`;
+                    const catName = actionEl.getAttribute('data-cat-name') || '';
+                    copyTextFallback(rssUrl, catName ? `已复制「${catName}」分类 RSS 地址！` : '已复制 RSS 订阅地址！');
                     break;
                 }
                 case 'like-post':
@@ -1794,6 +1827,160 @@
                     break;
             }
         });
+    }
+
+    function isStaticUserBusyEditing() {
+        const active = document.activeElement;
+        if (active) {
+            const tag = (active.tagName || '').toUpperCase();
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable) {
+                return true;
+            }
+        }
+        const searchModal = document.getElementById('searchModal');
+        if (searchModal && searchModal.classList.contains('active')) return true;
+        return false;
+    }
+
+    function showStaticUpdateBanner(text) {
+        let banner = document.getElementById('liveUpdateBanner');
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'liveUpdateBanner';
+            banner.className = 'live-update-banner';
+            banner.setAttribute('role', 'status');
+
+            const label = document.createElement('span');
+            label.className = 'live-update-banner-text';
+
+            const reloadBtn = document.createElement('button');
+            reloadBtn.type = 'button';
+            reloadBtn.className = 'live-update-banner-btn';
+            setButtonIcon(reloadBtn, 'refresh', '立即刷新');
+            reloadBtn.addEventListener('click', () => window.location.reload());
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'live-update-banner-close';
+            closeBtn.setAttribute('aria-label', '关闭刷新提示');
+            setButtonIcon(closeBtn, 'close', '');
+            closeBtn.addEventListener('click', () => { banner.hidden = true; });
+
+            banner.appendChild(label);
+            banner.appendChild(reloadBtn);
+            banner.appendChild(closeBtn);
+            document.body.appendChild(banner);
+        }
+        const labelEl = banner.querySelector('.live-update-banner-text');
+        if (labelEl) labelEl.textContent = text || '站点新版本已就绪';
+        banner.hidden = false;
+    }
+
+    function initStaticRealtimeWsClient() {
+        if (window._blymStaticWsInitialized || typeof WebSocket === 'undefined') return;
+        window._blymStaticWsInitialized = true;
+
+        const apiUrl = new URL(getApiBase());
+        const wsProto = apiUrl.protocol === 'http:' ? 'ws:' : 'wss:';
+        const wsUrl = `${wsProto}//${apiUrl.host}/ws`;
+        const currentBuildId = getMeta('blym-build-id', '');
+
+        let ws = null;
+        let retryMs = 4000;
+        let closedByPage = false;
+        let pendingStaticBuildId = '';
+
+        const triggerStaticReload = (buildId) => {
+            if (isStaticUserBusyEditing() || document.visibilityState === 'hidden') {
+                pendingStaticBuildId = buildId;
+                showStaticUpdateBanner('新版本内容已部署完成，点击即可刷新查看');
+                return;
+            }
+            showToast('博客最新内容已上线，正在为您刷新...');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1200);
+        };
+
+        const verifySameOriginBuildReady = async (targetBuildId, allowRetry) => {
+            try {
+                const res = await fetch(`/build-meta.json?_=${Date.now()}`, { cache: 'no-store' });
+                if (res.ok) {
+                    const meta = await res.json();
+                    const remoteBuild = String(meta?.build_id || '');
+                    if (remoteBuild && remoteBuild !== currentBuildId && (!targetBuildId || remoteBuild === targetBuildId)) {
+                        triggerStaticReload(remoteBuild);
+                        return;
+                    }
+                }
+            } catch (_) {}
+
+            if (allowRetry) {
+                setTimeout(() => verifySameOriginBuildReady(targetBuildId, false), 4500);
+            }
+        };
+
+        const connect = () => {
+            if (closedByPage || document.visibilityState === 'hidden') return;
+            try {
+                ws = new WebSocket(wsUrl);
+            } catch (_) {
+                scheduleReconnect();
+                return;
+            }
+            ws.addEventListener('open', () => {
+                retryMs = 4000;
+            });
+            ws.addEventListener('message', (ev) => {
+                let msg;
+                try {
+                    msg = JSON.parse(String(ev.data || '{}'));
+                } catch (_) {
+                    return;
+                }
+                if (!msg || msg.type !== 'content_updated' || msg.target !== 'static') return;
+                const incomingBuild = String(msg.build_id || '');
+                if (!incomingBuild || (currentBuildId && incomingBuild === currentBuildId)) return;
+                verifySameOriginBuildReady(incomingBuild, true);
+            });
+            ws.addEventListener('close', () => {
+                ws = null;
+                if (!closedByPage) scheduleReconnect();
+            });
+            ws.addEventListener('error', () => {
+                if (ws) {
+                    try { ws.close(); } catch (_) {}
+                }
+            });
+        };
+
+        const scheduleReconnect = () => {
+            if (closedByPage) return;
+            setTimeout(() => {
+                retryMs = Math.min(60000, Math.round(retryMs * 1.8));
+                connect();
+            }, retryMs);
+        };
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (pendingStaticBuildId && !isStaticUserBusyEditing()) {
+                    const bid = pendingStaticBuildId;
+                    pendingStaticBuildId = '';
+                    triggerStaticReload(bid);
+                    return;
+                }
+                if (!ws) connect();
+            }
+        });
+        window.addEventListener('beforeunload', () => {
+            closedByPage = true;
+            if (ws) {
+                try { ws.close(); } catch (_) {}
+            }
+        });
+
+        connect();
     }
 
     function bootMirrorBridge() {
@@ -1811,13 +1998,15 @@
             initPostEnhancements,
             syncLivePostStats,
             initPostRevisionHistory,
-            initMirrorComments,
+            initEmbedComments,
+            loadUserPreferences,
             hydrateAboutFriendLinksIfNeeded,
             initSearchModal,
             initStaticSearchPage,
             initStaticArchiveFilter,
             initStaticGalleryFilter,
-            bindDelegatedEvents
+            bindDelegatedEvents,
+            initStaticRealtimeWsClient
         ];
         guards.forEach((fn) => {
             try {

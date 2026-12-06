@@ -62,7 +62,7 @@ const isAboutActive = pathNow.startsWith("/about");
 				target="_blank"
 				rel="noopener noreferrer"
 				class="btn-icon expand-animation nav-rss-btn"
-				title="订阅 RSS 2.0 聚合源"
+				title="订阅 RSS"
 				aria-label="订阅 RSS"
 			>
 				<BlogIcon name="rss" />
@@ -77,6 +77,17 @@ const isAboutActive = pathNow.startsWith("/about");
 				aria-label="快速搜索"
 			>
 				<BlogIcon name="search" />
+			</button>
+
+			<button
+				type="button"
+				id="headerPrefsBtn"
+				class="btn-icon expand-animation"
+				data-action="open-prefs"
+				title="读者偏好设置"
+				aria-label="读者偏好设置"
+			>
+				<BlogIcon name="sliders" />
 			</button>
 
 			<button

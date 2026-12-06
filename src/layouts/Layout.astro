@@ -1,6 +1,5 @@
 ---
 import "../styles/mirror-extra.css";
-import { localCommentsConfig } from "../config";
 import siteMeta from "../data/site-meta.json";
 import sriManifest from "../data/sri-manifest.json";
 import { getTagList } from "../utils/content-utils";
@@ -37,9 +36,9 @@ const siteAuthor = !rawAuthor || /blym/i.test(rawAuthor) ? "白鹿原嚒" : rawA
 const siteDesc = String(
 	description ||
 		siteMeta.site_desc ||
-		"探索 Web 前端架构、液态玻璃拟态美学、全链路安全防御与全栈极客生活。",
+		"白鹿原嚒的数字花园 —— 记录日常思考、生活随笔与灵感瞬间。",
 );
-const pageTitle = title ? `${title} · ${siteName}` : `${siteName} · 探索数字花园与全栈极客生活`;
+const pageTitle = title ? `${title} · ${siteName}` : `${siteName} · 记录思考、创作与生活瞬间`;
 const canonicalUrl = Astro.url ? Astro.url.href : "https://blog.119567.xyz/";
 const ogImage = "https://cdn.blym.top/img/myicon.png";
 
@@ -59,12 +58,12 @@ const sriFallbackMeta = JSON.stringify([
 
 const cspPolicy = [
 	"default-src 'self'",
-	"script-src 'self' https://blog.blym.top https://challenges.cloudflare.com",
+	"script-src 'self' https://blog.blym.top",
 	"style-src 'self' 'unsafe-inline' https://blog.blym.top https://font.sec.miui.com",
 	"img-src 'self' data: https: http:",
 	"font-src 'self' data: https://blog.blym.top https://font.sec.miui.com",
-	"connect-src 'self' https://blog.blym.top https://api.blym.top https://cdn.blym.top https://v1.hitokoto.cn https://v2.jinrishici.com https://api.github.com https://challenges.cloudflare.com",
-	"frame-src https://challenges.cloudflare.com https://player.bilibili.com",
+	"connect-src 'self' https://blog.blym.top wss://blog.blym.top https://api.blym.top https://cdn.blym.top https://v1.hitokoto.cn https://v2.jinrishici.com https://api.github.com",
+	"frame-src https://blog.blym.top https://player.bilibili.com",
 	"object-src 'none'",
 	"base-uri 'self'",
 	"form-action 'self' https://blog.blym.top",
@@ -87,7 +86,7 @@ try {
 	<meta name="view-transition" content="same-origin" />
 
 	<meta name="blym-api-base" content={apiBase} />
-	<meta name="blym-turnstile-sitekey" content={localCommentsConfig.turnstileSiteKey} />
+	<meta name="blym-build-id" content={String((siteMeta as Record<string, unknown>).build_id || "")} />
 	<meta name="blym-sri-assets" content={sriFallbackMeta} />
 
 	<title>{pageTitle}</title>
@@ -117,7 +116,7 @@ try {
 	<link rel="preconnect" href="https://cdn.blym.top" crossorigin />
 	<link rel="preconnect" href="https://font.sec.miui.com" crossorigin />
 
-	<script is:inline src="/assets/js/theme-init.js?v=5.2"></script>
+	<script is:inline src="/assets/js/theme-init.js?v=5.5"></script>
 
 	<link
 		id="blym-fonts-css"
@@ -155,7 +154,7 @@ try {
 		crossorigin="anonymous"
 		defer
 	></script>
-	<script is:inline src="/assets/js/sri-fallback.js?v=5.2" defer></script>
+	<script is:inline src="/assets/js/sri-fallback.js?v=5.5" defer></script>
 
 	<slot name="head" />
 </head>
