@@ -167,6 +167,11 @@
   ],
   "project-1.md": [
     {
+      "hash": "9238929ad9516b1074fbe6991894474458811d72",
+      "date": "2026-12-06 13:29:06 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
+    {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
       "message": "chore(sync): export hideOnHome frontmatter and v5.2 SRI"
@@ -188,6 +193,11 @@
     }
   ],
   "project-2.md": [
+    {
+      "hash": "9238929ad9516b1074fbe6991894474458811d72",
+      "date": "2026-12-06 13:29:06 +0800",
+      "message": "chore(sync): manual full sync by hengduan"
+    },
     {
       "hash": "1c80704193f523b8e46bc80f1ae3a343af60f0a1",
       "date": "2026-12-06 13:22:31 +0800",
