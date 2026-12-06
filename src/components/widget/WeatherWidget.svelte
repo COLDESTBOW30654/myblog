@@ -22,12 +22,34 @@ interface DailyForecast {
 	precip?: string;
 }
 
+interface WeatherNow {
+	temperature?: number | null;
+	feelst?: number | null;
+	humidity?: number | null;
+	windDirection?: string;
+	windScale?: string;
+	windSpeed?: number | null;
+	pressure?: number | null;
+	precipitation?: number | null;
+}
+
+interface WeatherAlarm {
+	title: string;
+	type?: string;
+	level?: string;
+	description?: string;
+}
+
 interface WeatherPayload {
 	location?: {
+		id?: string;
 		name?: string;
 		path?: string;
 	};
+	now?: WeatherNow | null;
 	daily?: DailyForecast[];
+	alarm?: WeatherAlarm[];
+	jieQi?: string;
 	lastUpdate?: string;
 }
 
@@ -102,6 +124,7 @@ function formatShortDate(dateStr: string): string {
 
 function formatLocation(loc?: { name?: string; path?: string }): string {
 	if (!loc) return "衡阳";
+	if (loc.name) return loc.name;
 	if (loc.path) {
 		const parts = Array.from(
 			new Set(
@@ -111,9 +134,25 @@ function formatLocation(loc?: { name?: string; path?: string }): string {
 					.filter(Boolean),
 			),
 		);
-		if (parts.length > 0) return parts.slice(0, 2).join(" · ");
+		if (parts.length > 0) return parts[parts.length - 1];
 	}
-	return loc.name || "衡阳";
+	return "衡阳";
+}
+
+function formatWind(dir?: string, scale?: string): string {
+	const rawDir = String(dir || "").trim();
+	const rawScale = String(scale ?? "").trim();
+	const dirLabel = rawDir
+		? (rawDir.includes("风") ? rawDir : `${rawDir}风`)
+		: "";
+	const scaleLabel = rawScale
+		? (rawScale.includes("级") || rawScale.includes("风") ? rawScale : `${rawScale}级`)
+		: "";
+	return [dirLabel, scaleLabel].filter(Boolean).join(" ") || "--";
+}
+
+function hasValidMetric(val: unknown): val is number {
+	return val !== null && val !== undefined && Number.isFinite(Number(val));
 }
 
 function formatWeatherText(day: DailyForecast): string {
@@ -121,7 +160,7 @@ function formatWeatherText(day: DailyForecast): string {
 	return `${day.textDay}转${day.textNight}`;
 }
 
-async function fetchWeather() {
+async function fetchWeather(force = false) {
 	if (controller) controller.abort();
 	controller = new AbortController();
 	const timer = window.setTimeout(() => controller?.abort(), 8000);
@@ -130,8 +169,10 @@ async function fetchWeather() {
 	errorMsg = "";
 
 	try {
-		const res = await fetch(API_ENDPOINT, {
+		const url = force ? `${API_ENDPOINT}?_t=${Date.now()}` : API_ENDPOINT;
+		const res = await fetch(url, {
 			method: "GET",
+			cache: "no-store",
 			signal: controller.signal,
 		});
 		if (!res.ok) {
@@ -140,7 +181,7 @@ async function fetchWeather() {
 		const payload = await res.json();
 		if (payload?.success && payload?.weather?.daily?.length) {
 			weather = payload.weather;
-			updatedTime = new Date().toLocaleTimeString("zh-CN", {
+			updatedTime = payload.weather.lastUpdate || new Date().toLocaleTimeString("zh-CN", {
 				hour: "2-digit",
 				minute: "2-digit",
 			});
@@ -237,7 +278,10 @@ onDestroy(() => {
         </div>
         <div class="flex items-center gap-1.5">
             {#if weather?.location}
-                <span class="text-xs text-neutral-500 dark:text-neutral-400 inline-flex items-center gap-1">
+                <span
+                    class="text-xs text-neutral-500 dark:text-neutral-400 inline-flex items-center gap-1"
+                    title={weather.location.path || weather.location.name}
+                >
                     <svg class="w-3.5 h-3.5 text-[var(--primary)]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z" />
                     </svg>
@@ -247,7 +291,7 @@ onDestroy(() => {
             <button
                 type="button"
                 class="btn-plain rounded-lg w-7 h-7 active:scale-90"
-                onclick={fetchWeather}
+                onclick={() => fetchWeather(true)}
                 aria-label="刷新天气"
                 title="刷新天气"
             >
@@ -269,14 +313,28 @@ onDestroy(() => {
                 <button
                     type="button"
                     class="btn-regular px-3 py-1 rounded-lg text-xs font-bold"
-                    onclick={fetchWeather}
+                    onclick={() => fetchWeather(true)}
                 >
                     重新加载
                 </button>
             </div>
         {:else if weather?.daily?.length}
             {@const today = weather.daily[0]}
+            {@const now = weather.now}
+            {@const hasLiveTemp = hasValidMetric(now?.temperature)}
+            {@const humVal = hasValidMetric(now?.humidity) ? `${now?.humidity}%` : (today.humidity && today.humidity !== "0" ? `${today.humidity}%` : "--")}
             <div class="rounded-xl p-3 bg-[var(--btn-regular-bg)] mb-2.5">
+                {#if weather.alarm?.length}
+                    <div
+                        class="flex items-center gap-1.5 px-2 py-1 mb-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-semibold"
+                        title={weather.alarm[0].description || weather.alarm[0].title}
+                    >
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" />
+                        </svg>
+                        <span class="truncate">{weather.alarm[0].title}</span>
+                    </div>
+                {/if}
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5">
                         <div class="w-11 h-11 rounded-xl bg-white/75 dark:bg-black/25 flex items-center justify-center shrink-0">
@@ -284,11 +342,21 @@ onDestroy(() => {
                         </div>
                         <div>
                             <div class="flex items-baseline gap-1.5 leading-none">
-                                <span class="text-xl font-extrabold text-neutral-900 dark:text-neutral-50 font-mono">{today.high}°</span>
-                                <span class="text-xs text-neutral-500 dark:text-neutral-400 font-mono">/ {today.low}°C</span>
+                                <span class="text-xl font-extrabold text-neutral-900 dark:text-neutral-50 font-mono">{hasLiveTemp ? now?.temperature : today.high}°</span>
+                                {#if hasLiveTemp}
+                                    <span class="text-[11px] text-neutral-500 dark:text-neutral-400 font-mono">{today.low}~{today.high}°C</span>
+                                {:else}
+                                    <span class="text-xs text-neutral-500 dark:text-neutral-400 font-mono">/ {today.low}°C</span>
+                                {/if}
                             </div>
-                            <div class="text-xs font-semibold text-[var(--btn-content)] mt-1">
-                                {formatWeatherText(today)}
+                            <div class="text-xs font-semibold text-[var(--btn-content)] mt-1 flex items-center gap-1.5 flex-wrap">
+                                <span>{formatWeatherText(today)}</span>
+                                {#if hasValidMetric(now?.feelst)}
+                                    <span class="text-[10px] font-normal text-neutral-500 dark:text-neutral-400">体感 {now?.feelst}°</span>
+                                {/if}
+                                {#if weather.jieQi}
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">{weather.jieQi}</span>
+                                {/if}
                             </div>
                         </div>
                     </div>
@@ -298,13 +366,13 @@ onDestroy(() => {
                         <svg class="w-3.5 h-3.5 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                             <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
                         </svg>
-                        <span>湿度 {today.humidity}%</span>
+                        <span>湿度 {humVal}</span>
                     </div>
                     <div class="flex items-center justify-end gap-1 truncate">
                         <svg class="w-3.5 h-3.5 text-[var(--primary)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                             <path d="M10.2 5.2a2.2 2.2 0 1 1 1.6 3.7H3M17.8 8.2a2.6 2.6 0 1 1 2 4.3H3" />
                         </svg>
-                        <span class="truncate">{today.windDirection}风 {today.windScale}级</span>
+                        <span class="truncate">{formatWind(now?.windDirection || today.windDirection, now?.windScale || today.windScale)}</span>
                     </div>
                 </div>
             </div>

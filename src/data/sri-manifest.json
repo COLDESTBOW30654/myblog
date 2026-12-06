@@ -1,12 +1,12 @@
 {
-  "version": "5.6",
+  "version": "5.8",
   "blog_base_url": "https://blog.blym.top",
-  "generated_at": "2026-12-06T07:32:16.930Z",
+  "generated_at": "2026-12-06T09:08:03.758Z",
   "assets": {
     "fonts_css": {
       "path": "/assets/css/fonts.css",
-      "url": "https://blog.blym.top/assets/css/fonts.css?v=5.6",
-      "fallback_url": "/assets/css/fonts.css?v=5.6",
+      "url": "https://blog.blym.top/assets/css/fonts.css?v=5.8",
+      "fallback_url": "/assets/css/fonts.css?v=5.8",
       "type": "style",
       "integrity": "sha384-oi3uCEVEJ+1yhopulAS8reGDckYYE/trClUfoWtMzBdlLB1l+mBQkO6Pc3RQX3Sl",
       "sha256": "sha256-dU+zMXIhA92DITJ0w8R9G4tWWgjJFvwPmkBeIJPkrEM=",
@@ -14,17 +14,17 @@
     },
     "theme_css": {
       "path": "/assets/css/theme-misthaven.css",
-      "url": "https://blog.blym.top/assets/css/theme-misthaven.css?v=5.6",
-      "fallback_url": "/assets/css/theme-misthaven.css?v=5.6",
+      "url": "https://blog.blym.top/assets/css/theme-misthaven.css?v=5.8",
+      "fallback_url": "/assets/css/theme-misthaven.css?v=5.8",
       "type": "style",
-      "integrity": "sha384-kdVLuLLD794fKBipr1Z7SNW5jbBijQGDhlO/Ng0it0AJw6dxMIEYfERZ9nU/SP/f",
-      "sha256": "sha256-+CO+pLPtAEVy2I65tAGWsHwtWHsgWiBguuEgNKAguv8=",
-      "bytes": 139932
+      "integrity": "sha384-m+4M1aUsDDmq+ADatveixC3aWhAfsNmxfBJ/i11mr5Jkav6KCJpNgf8YM/Ca1RXc",
+      "sha256": "sha256-WBFxySMF1Zmr5BNhu9AOdvI6yNDLUC37ClA1iDB+Hb0=",
+      "bytes": 140825
     },
     "motion_css": {
       "path": "/assets/css/motion-fuwari.css",
-      "url": "https://blog.blym.top/assets/css/motion-fuwari.css?v=5.6",
-      "fallback_url": "/assets/css/motion-fuwari.css?v=5.6",
+      "url": "https://blog.blym.top/assets/css/motion-fuwari.css?v=5.8",
+      "fallback_url": "/assets/css/motion-fuwari.css?v=5.8",
       "type": "style",
       "integrity": "sha384-WnBn+0T7sks0NvwDQwWoP4NhkoSYd5I76tU7hPq0LKWJzw1yH0NZjNadyDuTXl7T",
       "sha256": "sha256-ifrwwvYJkwMDSNjCBpm1fPCvo5IZpPOZgI0MT9AUxpM=",
@@ -32,8 +32,8 @@
     },
     "icons_js": {
       "path": "/assets/js/icons.js",
-      "url": "https://blog.blym.top/assets/js/icons.js?v=5.6",
-      "fallback_url": "/assets/js/icons.js?v=5.6",
+      "url": "https://blog.blym.top/assets/js/icons.js?v=5.8",
+      "fallback_url": "/assets/js/icons.js?v=5.8",
       "type": "script",
       "integrity": "sha384-w67uraCKIWRxpRBtjWsJ2af8MABla1TamFo5Vz3aXhAnZEE4/22G+cni9QkXR7bG",
       "sha256": "sha256-eg3QgojtCSP5h29Z0kGCXa5csccMTp4LQnfF5ydHjyI=",
@@ -41,12 +41,12 @@
     },
     "mirror_bridge_js": {
       "path": "/assets/js/mirror-bridge.js",
-      "url": "https://blog.blym.top/assets/js/mirror-bridge.js?v=5.6",
-      "fallback_url": "/assets/js/mirror-bridge.js?v=5.6",
+      "url": "https://blog.blym.top/assets/js/mirror-bridge.js?v=5.8",
+      "fallback_url": "/assets/js/mirror-bridge.js?v=5.8",
       "type": "script",
-      "integrity": "sha384-i8CBcBy2WNJZQ42R3kqRLhw3fPQ4+mB5fp4ISYOnZ0mUBzySUuJ6LDA563EUjXjO",
-      "sha256": "sha256-UbzTyFgtMVpBVElUJVaaIGVnhjyYhdrAobpMAu4HdNg=",
-      "bytes": 93491
+      "integrity": "sha384-msbeh3IVrVFp3PWCJec7IOFSyt1ZHJu2g3MtGZF2MwngBAp2bWFzAOnX8szBgEZ8",
+      "sha256": "sha256-v85Sb2BzqkswC57Jf5ITdZL8R5+gsgbySB+ieyJGg5U=",
+      "bytes": 97010
     }
   }
 }

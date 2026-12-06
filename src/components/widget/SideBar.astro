@@ -201,11 +201,18 @@ const defaultMonthTitle = `${now.getFullYear()}年 ${now.getMonth() + 1}月`;
 				<div class="wx-temp-group">
 					<span class="wx-city"><BlogIcon name="location" /> <span id="wxLocationName">定位中...</span></span>
 					<span class="wx-temp-val" id="wxTempVal">--°</span>
-					<span class="wx-cond-text" id="wxConditionText">正在获取气象数据</span>
+					<div class="wx-cond-row">
+						<span class="wx-cond-text" id="wxConditionText">正在获取气象数据</span>
+						<span class="wx-jieqi-badge" id="wxJieQiBadge" hidden></span>
+					</div>
 				</div>
 				<div class="wx-icon-box" id="wxIconBox" aria-hidden="true">
 					<BlogIcon name="cloud-sun" />
 				</div>
+			</div>
+			<div class="wx-alert-bar" id="wxAlertBar" hidden>
+				<BlogIcon name="warning" />
+				<span id="wxAlertText"></span>
 			</div>
 			<div class="wx-meta-grid">
 				<div class="wx-meta-pill">

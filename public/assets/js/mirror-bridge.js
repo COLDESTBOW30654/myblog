@@ -347,6 +347,35 @@
         if (btnSvg && force) setTimeout(() => btnSvg.classList.remove('icon-spin'), 300);
     }
 
+    function mapWeatherCodeToSvg(codeDay) {
+        const code = String(codeDay ?? '').trim();
+        if (['0', '2', '38'].includes(code)) return 'sun';
+        if (['1', '3'].includes(code)) return 'moon-stars';
+        if (['4', '5', '7'].includes(code)) return 'cloud-sun';
+        if (['6', '8'].includes(code)) return 'cloud-moon';
+        if (code === '9') return 'cloud-overcast';
+        if (code === '10') return 'cloud-rain';
+        if (code === '11') return 'cloud-lightning';
+        if (code === '12') return 'cloud-lightning-hail';
+        if (code === '13') return 'cloud-drizzle';
+        if (['14', '15', '16', '17', '18'].includes(code)) return 'cloud-heavy-rain';
+        if (['19', '20'].includes(code)) return 'cloud-sleet';
+        if (['21', '22', '23', '24', '25'].includes(code)) return 'cloud-snow';
+        if (['26', '27', '28', '29', '30', '31'].includes(code)) return 'cloud-fog';
+        if (['32', '33'].includes(code)) return 'wind';
+        if (['34', '35', '36'].includes(code)) return 'tornado';
+        return 'cloud';
+    }
+
+    function formatWeatherWind(dir, scale) {
+        const d = String(dir || '').trim();
+        const s = String(scale ?? '').trim();
+        const dirLabel = d ? (d.includes('风') ? d : `${d}风`) : '';
+        if (!s) return dirLabel || '--';
+        const scaleLabel = (s.includes('级') || s.includes('风')) ? s : `${s}级`;
+        return dirLabel ? `${dirLabel} ${scaleLabel}` : scaleLabel;
+    }
+
     async function fetchSidebarWeather(force = false) {
         const locEl = document.getElementById('wxLocationName');
         const tempEl = document.getElementById('wxTempVal');
@@ -355,16 +384,20 @@
         const windEl = document.getElementById('wxWind');
         const rangeEl = document.getElementById('wxRange');
         const iconBox = document.getElementById('wxIconBox');
+        const alertBar = document.getElementById('wxAlertBar');
+        const alertText = document.getElementById('wxAlertText');
+        const jieQiBadge = document.getElementById('wxJieQiBadge');
         const hintEl = document.getElementById('wxMobileHint');
         const refreshSvg = document.querySelector('#sidebarWeatherRefreshBtn svg');
         if (!locEl && !tempEl) return;
 
-        if (refreshSvg) refreshSvg.classList.add('icon-spin');
-        const cacheKey = 'blym_blog_weather_v1';
+        if (refreshSvg && force) refreshSvg.classList.add('icon-spin');
+        const cacheKey = 'blym_weather_cache_v2';
         let weatherData = null;
 
         if (!force) {
             try {
+                sessionStorage.removeItem('blym_blog_weather_v1');
                 const raw = sessionStorage.getItem(cacheKey);
                 if (raw) {
                     const parsed = JSON.parse(raw);
@@ -377,7 +410,10 @@
 
         try {
             if (!weatherData) {
-                const res = await fetch('https://api.blym.top/weather/', { cache: 'no-store' });
+                const reqUrl = force
+                    ? `https://api.blym.top/weather/?_t=${Date.now()}`
+                    : 'https://api.blym.top/weather/';
+                const res = await fetch(reqUrl, { cache: 'no-store' });
                 if (!res.ok) throw new Error('Weather API failed');
                 const json = await res.json();
                 if (!json || !json.success || !json.weather) throw new Error('Invalid weather payload');
@@ -387,27 +423,61 @@
                 } catch (_) {}
             }
 
-            const locName = (weatherData.location && weatherData.location.name) || '西安';
+            const locName = (weatherData.location && weatherData.location.name) || '衡阳';
+            const now = weatherData.now && typeof weatherData.now === 'object' ? weatherData.now : null;
             const today = Array.isArray(weatherData.daily) && weatherData.daily.length > 0 ? weatherData.daily[0] : null;
-            if (locEl) locEl.textContent = locName;
-            if (today) {
-                if (tempEl) tempEl.textContent = `${today.high ?? '--'}°`;
-                if (condEl) condEl.textContent = today.textDay || '晴朗';
-                if (humEl) humEl.textContent = today.humidity ? `${today.humidity}%` : '--';
-                if (windEl) windEl.textContent = today.windScale ? `${today.windDirection || ''}${today.windScale}级` : (today.windDirection || '--');
-                if (rangeEl) rangeEl.textContent = `${today.low ?? '-'}~${today.high ?? '-'}°`;
-                if (hintEl) hintEl.textContent = `${locName} · ${today.high ?? '--'}° ${today.textDay || ''}`;
-                if (iconBox) {
-                    const code = parseInt(today.codeDay, 10);
-                    let iconName = 'cloud-sun';
-                    if ([0, 1, 2, 3].includes(code)) iconName = 'sun';
-                    else if ([10, 11, 12, 13, 14, 15, 16, 17, 18].includes(code)) iconName = 'cloud-rain';
-                    else if ([4, 5, 6, 7, 8, 9].includes(code)) iconName = 'cloud';
-                    iconBox.innerHTML = svgHtml(iconName) || iconBox.innerHTML;
+            const alarms = Array.isArray(weatherData.alarm) ? weatherData.alarm : [];
+            const jieQi = String(weatherData.jieQi || '').trim();
+
+            if (locEl) {
+                locEl.textContent = locName;
+                if (weatherData.location && weatherData.location.path) {
+                    locEl.title = weatherData.location.path;
+                }
+            }
+
+            if (jieQiBadge) {
+                if (jieQi) {
+                    jieQiBadge.textContent = jieQi;
+                    jieQiBadge.hidden = false;
+                } else {
+                    jieQiBadge.hidden = true;
+                }
+            }
+
+            if (alertBar && alertText) {
+                if (alarms.length > 0 && alarms[0] && alarms[0].title) {
+                    alertText.textContent = alarms[0].title;
+                    alertBar.title = alarms[0].description || alarms[0].title;
+                    alertBar.hidden = false;
+                } else {
+                    alertBar.hidden = true;
+                }
+            }
+
+            if (today || now) {
+                const hasNowTemp = now && now.temperature !== null && now.temperature !== undefined && Number.isFinite(Number(now.temperature));
+                const mainTemp = hasNowTemp ? String(now.temperature) : (today?.high ?? '--');
+                const baseCond = (today && today.textDay) || '晴朗';
+                const hasFeelst = now && now.feelst !== null && now.feelst !== undefined && Number.isFinite(Number(now.feelst));
+                const humVal = (now && now.humidity !== null && now.humidity !== undefined && Number.isFinite(Number(now.humidity)))
+                    ? String(now.humidity)
+                    : (today && today.humidity && today.humidity !== '0' ? String(today.humidity) : '');
+                const windDir = (now && now.windDirection) || (today && today.windDirection) || '';
+                const windScale = (now && now.windScale) || (today && today.windScale) || '';
+
+                if (tempEl) tempEl.textContent = `${mainTemp}°`;
+                if (condEl) condEl.textContent = hasFeelst ? `${baseCond} · 体感 ${now.feelst}°` : baseCond;
+                if (humEl) humEl.textContent = humVal !== '' ? `${humVal}%` : '--';
+                if (windEl) windEl.textContent = formatWeatherWind(windDir, windScale);
+                if (rangeEl && today) rangeEl.textContent = `${today.low ?? '-'}~${today.high ?? '-'}°`;
+                if (hintEl) hintEl.textContent = `${locName} · ${mainTemp}° ${baseCond}`;
+                if (iconBox && today) {
+                    iconBox.innerHTML = svgHtml(mapWeatherCodeToSvg(today.codeDay)) || iconBox.innerHTML;
                 }
             }
         } catch (_) {
-            if (locEl && locEl.textContent === '定位中...') locEl.textContent = '本地';
+            if (locEl && locEl.textContent === '定位中...') locEl.textContent = '衡阳';
             if (condEl && condEl.textContent.includes('正在获取')) condEl.textContent = '天气服务暂不可用';
         } finally {
             if (refreshSvg) setTimeout(() => refreshSvg.classList.remove('icon-spin'), 300);

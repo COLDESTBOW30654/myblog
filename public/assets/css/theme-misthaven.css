@@ -3924,10 +3924,55 @@ svg.icon {
     line-height: 1.2;
 }
 
+.wx-cond-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
 .wx-cond-text {
     font-size: 0.82rem;
     color: var(--color-accent-strong);
     font-weight: 600;
+}
+
+.wx-jieqi-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--color-accent-strong);
+    background: rgba(57, 124, 130, 0.12);
+    border: 1px solid rgba(57, 124, 130, 0.24);
+}
+
+.wx-alert-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.65rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(217, 119, 6, 0.32);
+    color: #b45309;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.wx-alert-bar[hidden],
+.wx-jieqi-badge[hidden] {
+    display: none;
+}
+
+.wx-alert-bar svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
 }
 
 .wx-icon-box svg {
