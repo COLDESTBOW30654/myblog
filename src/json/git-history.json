@@ -1,12 +1,38 @@
 {
-  "post-diff-guide.md": [
+  "changelog-1.md": [
     {
-      "hash": "26af231e993aec2e7810a005a3f5da9e71d893d0",
-      "date": "2026-02-25 00:44:14 +0800",
-      "message": "更新了一堆新功能，美化了网站"
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    }
+  ],
+  "changelog-2.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    }
+  ],
+  "changelog-3.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    }
+  ],
+  "changelog-4.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
     }
   ],
   "daily-1.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
     {
       "hash": "c0db2322e063838790eba755434c176dfe58422f",
       "date": "2026-04-25 14:14:43 +0800",
@@ -19,6 +45,11 @@
     }
   ],
   "post-1.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
     {
       "hash": "345ab0496ac14f61833de1193b08c701b97eb105",
       "date": "2026-05-05 13:07:19 +0800",
@@ -75,7 +106,31 @@
       "message": "Initial commit"
     }
   ],
+  "post-2.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    }
+  ],
+  "post-diff-guide.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
+    {
+      "hash": "26af231e993aec2e7810a005a3f5da9e71d893d0",
+      "date": "2026-02-25 00:44:14 +0800",
+      "message": "更新了一堆新功能，美化了网站"
+    }
+  ],
   "project-1.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
     {
       "hash": "345ab0496ac14f61833de1193b08c701b97eb105",
       "date": "2026-05-05 13:07:19 +0800",
@@ -87,21 +142,36 @@
       "message": "新增文章“视奸我 - 网易云音乐播放状态展示”"
     }
   ],
-  "project-3.md": [
-    {
-      "hash": "345ab0496ac14f61833de1193b08c701b97eb105",
-      "date": "2026-05-05 13:07:19 +0800",
-      "message": "水一篇文章"
-    }
-  ],
   "project-2.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
     {
       "hash": "c0db2322e063838790eba755434c176dfe58422f",
       "date": "2026-04-25 14:14:43 +0800",
       "message": "转向部分图片cdn"
     }
   ],
+  "project-3.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
+    {
+      "hash": "345ab0496ac14f61833de1193b08c701b97eb105",
+      "date": "2026-05-05 13:07:19 +0800",
+      "message": "水一篇文章"
+    }
+  ],
   "project-4.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
     {
       "hash": "c81c3921765bf1a88c36e89e2931fde2978d4520",
       "date": "2026-07-06 18:41:29 +0800",
@@ -109,6 +179,11 @@
     }
   ],
   "update.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
     {
       "hash": "c0db2322e063838790eba755434c176dfe58422f",
       "date": "2026-04-25 14:14:43 +0800",
@@ -137,6 +212,11 @@
   ],
   "yiyan-1.md": [
     {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
+    {
       "hash": "f9acbdd24a67a67d822d92b7e0121bade5a35a3f",
       "date": "2026-04-25 13:05:07 +0800",
       "message": "再次修复文章更新历史功能"
@@ -148,6 +228,11 @@
     }
   ],
   "yiyan.md": [
+    {
+      "hash": "f69842499af8dfdadd5e40876ed99f2f1521e410",
+      "date": "2026-12-06 13:00:34 +0800",
+      "message": "chore(sync): full sync static assets and posts"
+    },
     {
       "hash": "26af231e993aec2e7810a005a3f5da9e71d893d0",
       "date": "2026-02-25 00:44:14 +0800",
