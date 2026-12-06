@@ -11,6 +11,7 @@
 
 - GitHub: [COLDESTBOW30654](https://github.com/COLDESTBOW30654)
 - Gitee: [coldestbow30654](https://gitee.com/coldestbow30654)
+- Gitea: [coldestbow30654](https://git.blym.top/COLDESTBOW30654)
 - Bilibili: [白鹿原嚒](https://space.bilibili.com/3546562022083097)
 
 ---
