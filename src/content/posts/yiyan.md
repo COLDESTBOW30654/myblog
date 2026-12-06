@@ -1,7 +1,7 @@
 ---
 title: "一言"
 published: 2025-05-17T09:49:00+08:00
-updated: 2026-12-06T18:03:51+08:00
+updated: 2026-12-06T18:07:21+08:00
 draft: false
 description: "每日一言 获取中... 每日诗句 正在加载今日诗词...."
 image: ""
