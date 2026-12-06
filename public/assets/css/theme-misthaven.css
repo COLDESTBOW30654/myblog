@@ -777,7 +777,9 @@ button.user-avatar-trigger, a.user-avatar-trigger {
 .stream-toolbar-left {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.65rem;
+    min-width: 0;
 }
 
 .stream-toolbar-right {
@@ -5001,6 +5003,8 @@ svg.icon {
     border-radius: var(--radius-full);
     padding: 2px 10px;
     font-size: 0.75rem;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .empty-state-card,
@@ -6119,6 +6123,8 @@ svg.icon {
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.25;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     text-decoration: none;
     transition: transform var(--transition-fast);
@@ -6146,6 +6152,8 @@ svg.icon {
     color: var(--color-muted);
     font-size: 0.75rem;
     font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
 }
