@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T18:00:02+08:00",
+  "updatedAt": "2026-12-06T18:07:15+08:00",
   "items": [
     {
       "id": 1,
@@ -55,6 +55,17 @@
       "hide_on_home": true,
       "hide_in_rss": true,
       "post_count": 8
+    },
+    {
+      "id": 8,
+      "name": "add小故事",
+      "slug": "xnnadd",
+      "description": "每周不定时更新的xnnadd小故事",
+      "icon": "folder",
+      "sort_order": 0,
+      "hide_on_home": false,
+      "hide_in_rss": false,
+      "post_count": 0
     }
   ]
 }
