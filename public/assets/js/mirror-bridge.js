@@ -12,7 +12,8 @@
     const PREF_STORAGE_KEY = 'blym_user_preferences';
     const defaultUserPrefs = {
         pagination: 'infinite',
-        smooth_scroll: true
+        smooth_scroll: true,
+        reading_font_size: 'normal'
     };
 
     let crossOriginToken = '';
@@ -952,6 +953,82 @@
         }
     }
 
+    function applyReactionBarState(bar, counts, userReactions) {
+        if (!bar) return;
+        const activeSet = new Set(Array.isArray(userReactions) ? userReactions : []);
+        bar.querySelectorAll('[data-action="toggle-reaction"]').forEach((btn) => {
+            const key = btn.getAttribute('data-reaction') || '';
+            const countEl = btn.querySelector('[data-reaction-count]');
+            if (countEl && counts && typeof counts[key] === 'number') {
+                countEl.textContent = counts[key].toLocaleString();
+            }
+            const active = activeSet.has(key);
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+
+    async function initPostReactions() {
+        const bar = document.getElementById('postReactionsBar');
+        if (!bar) return;
+        const { slug, postId } = getCurrentPostContext();
+        if (!slug && !postId) return;
+
+        const key = slug || String(postId);
+        if (bar.dataset.loaded === key) return;
+        bar.dataset.loaded = key;
+
+        try {
+            const qs = slug ? `slug=${encodeURIComponent(slug)}` : `post_id=${postId}`;
+            const res = await fetch(`${getApiBase()}/api/reactions.php?${qs}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.success && data.counts) {
+                applyReactionBarState(bar, data.counts, data.user_reactions || []);
+            }
+        } catch (_) {}
+    }
+
+    async function handleToggleReaction(btnEl) {
+        const bar = document.getElementById('postReactionsBar');
+        if (!bar || !btnEl || btnEl.disabled) return;
+        const reaction = btnEl.getAttribute('data-reaction') || '';
+        const { slug, postId } = getCurrentPostContext();
+        if (!reaction || (!slug && !postId)) return;
+
+        btnEl.disabled = true;
+        try {
+            const token = await ensureCrossOriginToken(slug);
+            const headers = { 'Content-Type': 'application/json' };
+            if (token) headers['X-Cross-Origin-Token'] = token;
+
+            const res = await fetch(`${getApiBase()}/api/reactions.php`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    slug,
+                    post_id: postId || undefined,
+                    reaction,
+                    source_domain: window.location.hostname || 'blog.119567.xyz',
+                    cross_origin_token: token
+                })
+            });
+            const data = await res.json();
+            if (data && data.success) {
+                applyReactionBarState(bar, data.counts, data.user_reactions || []);
+                btnEl.classList.add('is-pop');
+                setTimeout(() => btnEl.classList.remove('is-pop'), 420);
+                showToast(data.message || '感谢你的互动支持！');
+            } else {
+                showToast((data && data.message) || '操作受限，请稍后再试');
+            }
+        } catch (_) {
+            showToast('网络请求异常，请稍后重试');
+        } finally {
+            btnEl.disabled = false;
+        }
+    }
+
     async function handleLikePost() {
         const likeBtn = document.getElementById('postLikeBtn');
         const countEl = document.getElementById('postLikeCount');
@@ -1031,7 +1108,7 @@
             if (countEl) countEl.textContent = String(data.total_revisions || data.revisions.length);
             listEl.textContent = '';
 
-            data.revisions.forEach((rev) => {
+            data.revisions.forEach((rev, revIdx) => {
                 const item = document.createElement('div');
                 item.className = 'revision-item';
 
@@ -1059,12 +1136,54 @@
                 const diffObj = rev.diff && typeof rev.diff === 'object' ? rev.diff : null;
                 if (diffObj) {
                     const statSpan = document.createElement('span');
+                    statSpan.className = 'rev-stat-badge';
                     statSpan.textContent = ` · +${diffObj.added_lines || 0} / -${diffObj.removed_lines || 0}`;
                     timeDiv.appendChild(statSpan);
                 }
                 item.appendChild(timeDiv);
 
-                if (diffObj && Array.isArray(diffObj.added_preview) && diffObj.added_preview.length > 0) {
+                const hunks = diffObj && Array.isArray(diffObj.hunks) ? diffObj.hunks : [];
+                if (hunks.length > 0) {
+                    const toggleDiffBtn = document.createElement('button');
+                    toggleDiffBtn.type = 'button';
+                    toggleDiffBtn.className = 'revision-diff-toggle';
+                    const autoOpenDiff = revIdx === 0 && (card.getAttribute('data-auto-open') === '1' || new URLSearchParams(window.location.search).get('diff') === '1');
+                    toggleDiffBtn.setAttribute('aria-expanded', autoOpenDiff ? 'true' : 'false');
+                    const lblSpan = document.createElement('span');
+                    lblSpan.textContent = autoOpenDiff ? '收起文本对比' : '查看逐行对比';
+                    toggleDiffBtn.appendChild(lblSpan);
+
+                    const diffView = document.createElement('div');
+                    diffView.className = 'revision-diff-view';
+                    diffView.hidden = !autoOpenDiff;
+                    hunks.forEach((h) => {
+                        const t = h.type === 'add' ? 'add' : (h.type === 'del' ? 'del' : (h.type === 'gap' ? 'gap' : 'ctx'));
+                        const lineDiv = document.createElement('div');
+                        lineDiv.className = `rev-diff-line is-${t}`;
+                        const ln = document.createElement('span');
+                        ln.className = 'rev-diff-ln';
+                        ln.textContent = t === 'gap' ? '' : String(h.new_line || h.old_line || '');
+                        const sign = document.createElement('span');
+                        sign.className = 'rev-diff-sign';
+                        sign.textContent = t === 'add' ? '+' : (t === 'del' ? '-' : (t === 'gap' ? '...' : ' '));
+                        const txt = document.createElement('span');
+                        txt.className = 'rev-diff-text';
+                        txt.textContent = String(h.text || '');
+                        lineDiv.appendChild(ln);
+                        lineDiv.appendChild(sign);
+                        lineDiv.appendChild(txt);
+                        diffView.appendChild(lineDiv);
+                    });
+
+                    toggleDiffBtn.addEventListener('click', () => {
+                        const nextHidden = !diffView.hidden;
+                        diffView.hidden = nextHidden;
+                        toggleDiffBtn.setAttribute('aria-expanded', nextHidden ? 'false' : 'true');
+                        lblSpan.textContent = nextHidden ? '查看逐行对比' : '收起文本对比';
+                    });
+                    item.appendChild(toggleDiffBtn);
+                    item.appendChild(diffView);
+                } else if (diffObj && Array.isArray(diffObj.added_preview) && diffObj.added_preview.length > 0) {
                     const prevDiv = document.createElement('div');
                     prevDiv.className = 'revision-item-preview';
                     prevDiv.textContent = String(diffObj.added_preview[0] || '');
@@ -1206,6 +1325,16 @@
         if (smoothCheck) {
             smoothCheck.checked = currentUserPreferences.smooth_scroll !== false;
         }
+
+        const activeFont = ['small', 'normal', 'large', 'xlarge'].includes(currentUserPreferences.reading_font_size)
+            ? currentUserPreferences.reading_font_size
+            : (['small', 'normal', 'large', 'xlarge'].includes(currentUserPreferences.font_size) ? currentUserPreferences.font_size : 'normal');
+        document.documentElement.setAttribute('data-reading-font', activeFont);
+        document.querySelectorAll('#postComfortFontTools [data-font-size], #prefFontSizeGroup [data-font-size]').forEach((btn) => {
+            const matched = btn.getAttribute('data-font-size') === activeFont;
+            btn.classList.toggle('is-active', matched);
+            btn.classList.toggle('active', matched);
+        });
     }
 
     function initInfiniteScrollObserver() {
@@ -1338,6 +1467,16 @@
                                 <button type="button" class="pref-segment-btn" id="prefBtnClassic">
                                     ${svgHtml('list-ol')} <span>经典按需分页</span>
                                 </button>
+                            </div>
+                        </div>
+
+                        <div class="pref-group">
+                            <label class="pref-label">${svgHtml('font')} <span>文章阅读字号大小</span></label>
+                            <div class="pref-segmented-control" id="prefFontSizeGroup">
+                                <button type="button" class="pref-segment-btn" data-action="set-reading-font" data-font-size="small">紧凑 S</button>
+                                <button type="button" class="pref-segment-btn" data-action="set-reading-font" data-font-size="normal">标准 M</button>
+                                <button type="button" class="pref-segment-btn" data-action="set-reading-font" data-font-size="large">舒适 L</button>
+                                <button type="button" class="pref-segment-btn" data-action="set-reading-font" data-font-size="xlarge">放大 XL</button>
                             </div>
                         </div>
 
@@ -1479,6 +1618,7 @@
                 if (audio.paused) {
                     if (currentActiveAudio && currentActiveAudio !== audio) currentActiveAudio.pause();
                     currentActiveAudio = audio;
+                    window.dispatchEvent(new CustomEvent('blym:audio-play', { detail: { source: 'reading-bgm' } }));
                     audio.play().then(() => {
                         if (bgmBanner) bgmBanner.classList.add('playing');
                         if (bgmCapsule) {
@@ -1496,6 +1636,17 @@
             };
             bgmBtn.addEventListener('click', toggle);
             if (bgmCapsule) bgmCapsule.addEventListener('click', toggle);
+            if (!window._mirrorBgmMutexBound) {
+                window._mirrorBgmMutexBound = true;
+                window.addEventListener('blym:audio-play', (e) => {
+                    if (e?.detail?.source === 'floating-music-player' && audio && !audio.paused) {
+                        audio.pause();
+                        if (bgmBanner) bgmBanner.classList.remove('playing');
+                        if (bgmCapsule) bgmCapsule.classList.remove('playing');
+                        setButtonIcon(bgmBtn, 'play', '开启伴读');
+                    }
+                });
+            }
         }
     }
 
@@ -1613,10 +1764,27 @@
             if (!q) return;
 
             const list = await loadStaticSearchIndex();
-            const matched = list.filter((item) => {
+            let matched = list.filter((item) => {
                 const hay = `${item.title || ''} ${item.summary || ''} ${item.category || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
                 return hay.includes(q);
             }).slice(0, 10);
+
+            if (matched.length === 0) {
+                try {
+                    const liveRes = await fetch(`${getApiBase()}/api/search.php?q=${encodeURIComponent(q)}&limit=8`);
+                    if (liveRes.ok) {
+                        const liveData = await liveRes.json();
+                        if (liveData && liveData.success && Array.isArray(liveData.results)) {
+                            matched = liveData.results.map((r) => ({
+                                slug: r.slug,
+                                title: r.title,
+                                summary: r.summary,
+                                category: r.category_name
+                            }));
+                        }
+                    }
+                } catch (_) {}
+            }
 
             if (matched.length === 0) {
                 const empty = document.createElement('div');
@@ -1809,6 +1977,106 @@
             });
         }
         await runQuery();
+    }
+
+    async function initStaticMomentsHydration() {
+        const root = document.getElementById('momentsTimelineRoot');
+        const filterBar = document.getElementById('momentsFilterBar');
+        if (!root) return;
+
+        let activeFilter = 'all';
+        const applyFilter = () => {
+            root.querySelectorAll('.moment-card[data-moment-type]').forEach((card) => {
+                const t = card.getAttribute('data-moment-type') || 'moment';
+                card.hidden = !(activeFilter === 'all' || t === activeFilter);
+            });
+        };
+
+        if (filterBar && filterBar.dataset.bound !== '1') {
+            filterBar.dataset.bound = '1';
+            filterBar.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-moment-filter]');
+                if (!btn) return;
+                activeFilter = btn.getAttribute('data-moment-filter') || 'all';
+                filterBar.querySelectorAll('[data-moment-filter]').forEach((el) => {
+                    el.classList.toggle('active', el === btn);
+                });
+                applyFilter();
+            });
+        }
+
+        try {
+            const res = await fetch(`${getApiBase()}/api/moments.php?limit=40`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data || !data.success || !Array.isArray(data.moments)) return;
+
+            const totalEl = document.getElementById('momentsTotalCount');
+            if (totalEl) totalEl.textContent = String(data.total || data.moments.length);
+
+            if (data.moments.length === 0) return;
+
+            root.textContent = '';
+            data.moments.forEach((item) => {
+                const isNotice = item.type === 'announcement' || item.type === 'notice';
+                const card = document.createElement('article');
+                card.className = `moment-card onload-animation${isNotice ? ' is-announcement' : ''}${item.is_pinned ? ' is-pinned' : ''}`;
+                card.setAttribute('data-moment-id', String(item.id));
+                card.setAttribute('data-moment-type', isNotice ? 'announcement' : 'moment');
+
+                const header = document.createElement('div');
+                header.className = 'moment-card-header';
+                const badges = document.createElement('div');
+                badges.className = 'moment-badges';
+                if (item.is_pinned) {
+                    const pin = document.createElement('span');
+                    pin.className = 'moment-badge moment-badge-pinned';
+                    pin.innerHTML = `${svgHtml('thumbtack')} <span>置顶</span>`;
+                    badges.appendChild(pin);
+                }
+                const tpBadge = document.createElement('span');
+                tpBadge.className = `moment-badge ${isNotice ? 'moment-badge-notice' : 'moment-badge-thought'}`;
+                tpBadge.innerHTML = `${svgHtml(isNotice ? 'bell' : 'feather')} <span>${isNotice ? '全站公告' : '日常随笔'}</span>`;
+                badges.appendChild(tpBadge);
+
+                const timeEl = document.createElement('time');
+                timeEl.className = 'moment-time';
+                if (item.created_at_iso) timeEl.setAttribute('datetime', item.created_at_iso);
+                timeEl.innerHTML = `${svgHtml('clock')} <span></span>`;
+                const tsSpan = timeEl.querySelector('span');
+                if (tsSpan) tsSpan.textContent = item.date_label || '';
+
+                header.appendChild(badges);
+                header.appendChild(timeEl);
+
+                const body = document.createElement('div');
+                body.className = 'moment-card-body prose-content prose';
+                const paragraphs = String(item.content || '').split(/\n{2,}/);
+                paragraphs.forEach((pg) => {
+                    const trimmed = pg.trim();
+                    if (!trimmed) return;
+                    const p = document.createElement('p');
+                    p.textContent = trimmed;
+                    body.appendChild(p);
+                });
+
+                const footer = document.createElement('div');
+                footer.className = 'moment-card-footer';
+                const likeBtn = document.createElement('button');
+                likeBtn.type = 'button';
+                likeBtn.className = 'moment-like-btn';
+                likeBtn.setAttribute('data-action', 'like-moment');
+                likeBtn.setAttribute('data-moment-id', String(item.id));
+                likeBtn.innerHTML = `${svgHtml('heart')} <span class="moment-like-count">${Number(item.likes || 0).toLocaleString()}</span>`;
+                footer.appendChild(likeBtn);
+
+                card.appendChild(header);
+                card.appendChild(body);
+                card.appendChild(footer);
+                root.appendChild(card);
+            });
+            applyFilter();
+        } catch (_) {}
     }
 
     function initStaticArchiveFilter() {
@@ -2014,6 +2282,54 @@
                 case 'like-post':
                     handleLikePost();
                     break;
+                case 'toggle-reaction':
+                    handleToggleReaction(actionEl);
+                    break;
+                case 'set-reading-font': {
+                    const size = actionEl.getAttribute('data-font-size') || 'normal';
+                    saveUserPreferences({ reading_font_size: size, font_size: size });
+                    break;
+                }
+                case 'like-moment': {
+                    const mId = parseInt(actionEl.getAttribute('data-moment-id') || '0', 10);
+                    if (mId && !actionEl.disabled) {
+                        actionEl.disabled = true;
+                        fetch(`${getApiBase()}/api/moments.php`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: mId })
+                        })
+                            .then((r) => r.json())
+                            .then((data) => {
+                                if (data && data.success) {
+                                    const cntEl = actionEl.querySelector('.moment-like-count');
+                                    if (cntEl && typeof data.likes === 'number') {
+                                        cntEl.textContent = data.likes.toLocaleString();
+                                    }
+                                    actionEl.classList.add('is-liked');
+                                    showToast(data.message || '点赞成功！');
+                                } else {
+                                    showToast((data && data.message) || '操作失败');
+                                }
+                            })
+                            .catch(() => showToast('网络请求异常'))
+                            .finally(() => { actionEl.disabled = false; });
+                    }
+                    break;
+                }
+                case 'clear-archive-date':
+                    document.querySelectorAll('.archive-item-row.is-highlighted').forEach((row) => row.classList.remove('is-highlighted'));
+                    actionEl.hidden = true;
+                    break;
+                case 'scroll-year': {
+                    const y = actionEl.getAttribute('data-year') || '';
+                    const sec = document.getElementById(`archive-year-${y}`);
+                    if (sec) {
+                        e.preventDefault();
+                        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    break;
+                }
                 default:
                     break;
             }
@@ -2174,6 +2490,283 @@
         connect();
     }
 
+    function initArchiveHeatmapInteraction() {
+        const card = document.querySelector('.archive-heatmap-card');
+        if (!card || card.dataset.bound === '1') return;
+        card.dataset.bound = '1';
+        const tooltip = document.getElementById('archiveHeatmapTooltip');
+        const clearBtn = document.getElementById('archiveDateClearBtn');
+
+        const showTip = (cell) => {
+            if (!tooltip || !cell) return;
+            const dateStr = cell.getAttribute('data-date') || '';
+            const countVal = parseInt(cell.getAttribute('data-count') || '0', 10);
+            tooltip.textContent = `${dateStr}：${countVal} 篇文章`;
+            tooltip.hidden = false;
+        };
+        card.addEventListener('mouseover', (e) => {
+            const cell = e.target.closest('.heatmap-cell');
+            if (cell) showTip(cell);
+        });
+        card.addEventListener('focusin', (e) => {
+            const cell = e.target.closest('.heatmap-cell');
+            if (cell) showTip(cell);
+        });
+        card.addEventListener('mouseleave', () => {
+            if (tooltip) tooltip.hidden = true;
+        });
+        card.addEventListener('click', (e) => {
+            const cell = e.target.closest('.heatmap-cell');
+            if (!cell) return;
+            const dateStr = cell.getAttribute('data-date') || '';
+            const countVal = parseInt(cell.getAttribute('data-count') || '0', 10);
+            if (!dateStr || countVal <= 0) return;
+            const rows = Array.from(document.querySelectorAll('.archive-item-row'));
+            let firstMatch = null;
+            rows.forEach((row) => {
+                const match = row.getAttribute('data-date') === dateStr;
+                row.classList.toggle('is-highlighted', match);
+                if (match && !firstMatch) firstMatch = row;
+            });
+            if (clearBtn) clearBtn.hidden = !firstMatch;
+            if (firstMatch) firstMatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    }
+
+    function initStaticSharePosterModal() {
+        const modal = document.getElementById('sharePosterModal');
+        if (!modal || modal.dataset.bound === '1') return;
+        modal.dataset.bound = '1';
+
+        const QR_ECC_CODEWORDS_L = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18];
+        const QR_TOTAL_BLOCKS_L  = [0, 1,  1,  1,  1,  1,  2,  2,  2,  2,  4];
+        const QR_TOTAL_CW        = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346];
+        const QR_ALIGN_POS = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+        const gfMul = (a, b) => {
+            let p = 0;
+            for (let i = 0; i < 8; i++) {
+                if (b & 1) p ^= a;
+                const hi = a & 0x80;
+                a = (a << 1) & 0xff;
+                if (hi) a ^= 0x11d;
+                b >>= 1;
+            }
+            return p;
+        };
+        const rsComputeEcc = (data, eccLen) => {
+            let gen = [1];
+            let root = 1;
+            for (let i = 0; i < eccLen; i++) {
+                const next = new Array(gen.length + 1).fill(0);
+                for (let j = 0; j < gen.length; j++) {
+                    next[j] ^= gen[j];
+                    next[j + 1] ^= gfMul(gen[j], root);
+                }
+                gen = next;
+                root = gfMul(root, 2);
+            }
+            const rem = new Array(eccLen).fill(0);
+            for (const b of data) {
+                const factor = b ^ rem[0];
+                rem.shift();
+                rem.push(0);
+                for (let i = 0; i < eccLen; i++) rem[i] ^= gfMul(gen[i + 1], factor);
+            }
+            return rem;
+        };
+        const encodeQr = (text) => {
+            const bytes = Array.from(new TextEncoder().encode(String(text || 'https://blog.119567.xyz')));
+            let ver = 1;
+            for (; ver <= 10; ver++) {
+                const cap = QR_TOTAL_CW[ver] - QR_ECC_CODEWORDS_L[ver] * QR_TOTAL_BLOCKS_L[ver];
+                if (Math.ceil(((ver >= 10 ? 20 : 12) + bytes.length * 8) / 8) <= cap) break;
+            }
+            if (ver > 10) ver = 10;
+            const eccPerBlk = QR_ECC_CODEWORDS_L[ver];
+            const blocks = QR_TOTAL_BLOCKS_L[ver];
+            const totalData = QR_TOTAL_CW[ver] - eccPerBlk * blocks;
+            const bits = [];
+            const push = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+            push(0b0100, 4);
+            push(Math.min(bytes.length, totalData - 2), ver >= 10 ? 16 : 8);
+            for (let i = 0; i < Math.min(bytes.length, totalData - 2); i++) push(bytes[i], 8);
+            while (bits.length < totalData * 8 && bits.length < totalData * 8 - 4) bits.push(0);
+            while (bits.length % 8 !== 0) bits.push(0);
+            const dataCw = [];
+            for (let i = 0; i < bits.length; i += 8) {
+                let v = 0;
+                for (let j = 0; j < 8; j++) v = (v << 1) | (bits[i + j] || 0);
+                dataCw.push(v);
+            }
+            for (let t = 0; dataCw.length < totalData; t++) dataCw.push(t % 2 === 0 ? 0xEC : 0x11);
+            const shortLen = Math.floor(totalData / blocks);
+            const numLong = totalData % blocks;
+            const dBlks = [];
+            const eBlks = [];
+            let off = 0;
+            for (let b = 0; b < blocks; b++) {
+                const len = shortLen + (b >= blocks - numLong ? 1 : 0);
+                const sl = dataCw.slice(off, off + len);
+                off += len;
+                dBlks.push(sl);
+                eBlks.push(rsComputeEcc(sl, eccPerBlk));
+            }
+            const finalCw = [];
+            const maxL = Math.max(...dBlks.map((b) => b.length));
+            for (let i = 0; i < maxL; i++) for (const blk of dBlks) if (i < blk.length) finalCw.push(blk[i]);
+            for (let i = 0; i < eccPerBlk; i++) for (const blk of eBlks) finalCw.push(blk[i]);
+            const size = ver * 4 + 17;
+            const mods = Array.from({ length: size }, () => new Array(size).fill(false));
+            const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+            const setM = (r, c, d) => { if (r >= 0 && r < size && c >= 0 && c < size) { mods[r][c] = !!d; fn[r][c] = true; } };
+            const finder = (r0, c0) => {
+                for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+                    const in7 = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+                    setM(r0 + r, c0 + c, in7 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)));
+                }
+            };
+            finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+            for (const r of QR_ALIGN_POS[ver]) for (const c of QR_ALIGN_POS[ver]) {
+                if ((r < 9 && c < 9) || (r < 9 && c > size - 9) || (r > size - 9 && c < 9)) continue;
+                for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setM(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+            }
+            for (let i = 8; i < size - 8; i++) { setM(6, i, i % 2 === 0); setM(i, 6, i % 2 === 0); }
+            setM(size - 8, 8, true);
+            for (let i = 0; i <= 8; i++) { if (!fn[8][i]) setM(8, i, false); if (!fn[i][8]) setM(i, 8, false); }
+            for (let i = size - 8; i < size; i++) { if (!fn[8][i]) setM(8, i, false); if (!fn[i][8]) setM(i, 8, false); }
+            if (ver >= 7) for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { setM(i, size - 11 + j, false); setM(size - 11 + j, i, false); }
+            const allBits = [];
+            for (const cw of finalCw) for (let b = 7; b >= 0; b--) allBits.push((cw >> b) & 1);
+            let bi = 0;
+            for (let right = size - 1; right >= 1; right -= 2) {
+                if (right === 6) right = 5;
+                for (let vert = 0; vert < size; vert++) {
+                    const r = (((right + 1) & 2) === 0) ? size - 1 - vert : vert;
+                    for (let j = 0; j < 2; j++) {
+                        const c = right - j;
+                        if (!fn[r][c]) {
+                            let bit = bi < allBits.length ? allBits[bi++] : 0;
+                            if (((r + c) % 2) === 0) bit ^= 1;
+                            mods[r][c] = bit === 1;
+                        }
+                    }
+                }
+            }
+            const fmt = 0b111011111000100;
+            for (let i = 0; i <= 5; i++) mods[8][i] = ((fmt >> i) & 1) === 1;
+            mods[8][7] = ((fmt >> 6) & 1) === 1; mods[8][8] = ((fmt >> 7) & 1) === 1; mods[7][8] = ((fmt >> 8) & 1) === 1;
+            for (let i = 9; i < 15; i++) mods[14 - i][8] = ((fmt >> i) & 1) === 1;
+            for (let i = 0; i < 8; i++) mods[8][size - 1 - i] = ((fmt >> i) & 1) === 1;
+            for (let i = 8; i < 15; i++) mods[size - 15 + i][8] = ((fmt >> i) & 1) === 1;
+            return mods;
+        };
+
+        const rrect = (ctx, x, y, w, h, r) => {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+        };
+
+        const render = (meta) => {
+            const canvas = document.getElementById('sharePosterCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            const W = canvas.width;
+            const H = canvas.height;
+            const g = ctx.createLinearGradient(0, 0, W, H);
+            g.addColorStop(0, '#ecfdf5'); g.addColorStop(0.55, '#d1fae5'); g.addColorStop(1, '#e0f2fe');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.10)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
+            rrect(ctx, 56, 60, W - 112, H - 120, 36);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.fill();
+            ctx.restore();
+
+            const padX = 110;
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 28px "MiSans L3", "MiSans", "PingFang SC", sans-serif';
+            ctx.fillText('白鹿原嚒的博客', padX, 146);
+            ctx.fillStyle = '#5AA85E';
+            ctx.font = '600 20px "MiSans L3", "MiSans", sans-serif';
+            ctx.fillText(meta.cat || '精选文章', padX, 188);
+
+            const wrap = (text, mw, ml) => {
+                const chars = Array.from(String(text || '').trim());
+                const lines = []; let cur = '';
+                for (const ch of chars) {
+                    if (ctx.measureText(cur + ch).width > mw && cur) {
+                        lines.push(cur); cur = ch;
+                        if (lines.length >= ml) break;
+                    } else cur += ch;
+                }
+                if (cur && lines.length < ml) lines.push(cur);
+                if (lines.length === ml && chars.length > lines.join('').length) lines[ml - 1] = lines[ml - 1].slice(0, -1) + '…';
+                return lines;
+            };
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 44px "MiSans L3", "MiSans", sans-serif';
+            let y = 290;
+            for (const line of wrap(meta.title || document.title, W - padX * 2, 4)) { ctx.fillText(line, padX, y); y += 62; }
+            y += 24;
+            ctx.fillStyle = '#475569';
+            ctx.font = '400 26px "MiSans L3", "MiSans", sans-serif';
+            for (const line of wrap(meta.summary || '扫码前往阅读全文', W - padX * 2, 5)) { ctx.fillText(line, padX, y); y += 44; }
+            ctx.fillStyle = '#64748b';
+            ctx.font = '500 22px "MiSans L3", "MiSans", sans-serif';
+            ctx.fillText(`发布于 ${meta.date || ''}`, padX, 780);
+
+            const qrSize = 186; const qrX = W - padX - qrSize; const qrY = 858;
+            rrect(ctx, qrX - 12, qrY - 12, qrSize + 24, qrSize + 24, 18);
+            ctx.fillStyle = '#ffffff'; ctx.fill();
+            const mat = encodeQr(meta.url || window.location.href);
+            const cell = qrSize / mat.length;
+            ctx.fillStyle = '#0f172a';
+            for (let r = 0; r < mat.length; r++) for (let c = 0; c < mat.length; c++) {
+                if (mat[r][c]) ctx.fillRect(qrX + c * cell, qrY + r * cell, Math.ceil(cell), Math.ceil(cell));
+            }
+            ctx.fillStyle = '#0f172a'; ctx.font = '700 26px "MiSans L3", "MiSans", sans-serif';
+            ctx.fillText('扫码阅读原文', padX, 922);
+            ctx.fillStyle = '#475569'; ctx.font = '400 20px "MiSans L3", "MiSans", sans-serif';
+            ctx.fillText(String(meta.url || '').replace(/^https?:\/\//i, '').slice(0, 42), padX, 962);
+        };
+
+        document.addEventListener('click', (e) => {
+            const openBtn = e.target.closest('[data-action="open-share-poster"]');
+            if (openBtn) {
+                modal.hidden = false;
+                document.body.style.overflow = 'hidden';
+                render({
+                    title: openBtn.getAttribute('data-post-title') || document.title,
+                    url: openBtn.getAttribute('data-post-url') || window.location.href,
+                    summary: openBtn.getAttribute('data-post-summary') || '',
+                    date: openBtn.getAttribute('data-post-date') || '',
+                    cat: openBtn.getAttribute('data-post-cat') || '精选文章',
+                });
+                return;
+            }
+            if (e.target === modal || e.target.closest('[data-action="close-share-poster"]')) {
+                modal.hidden = true;
+                document.body.style.overflow = '';
+                return;
+            }
+            if (e.target.closest('[data-action="download-share-poster"]')) {
+                const canvas = document.getElementById('sharePosterCanvas');
+                if (!canvas) return;
+                const a = document.createElement('a');
+                a.download = `share-card-${Date.now()}.png`;
+                a.href = canvas.toDataURL('image/png');
+                a.click();
+                showToast('分享海报已保存！');
+            }
+        });
+    }
+
     function bootMirrorBridge() {
         const guards = [
             initThemeWatcher,
@@ -2188,13 +2781,17 @@
             initDiffBellNotification,
             initPostEnhancements,
             syncLivePostStats,
+            initPostReactions,
             initPostRevisionHistory,
+            initStaticSharePosterModal,
             initEmbedComments,
             loadUserPreferences,
             hydrateAboutFriendLinksIfNeeded,
             initSearchModal,
             initStaticSearchPage,
             initStaticArchiveFilter,
+            initArchiveHeatmapInteraction,
+            initStaticMomentsHydration,
             initStaticGalleryFilter,
             bindDelegatedEvents,
             initStaticRealtimeWsClient
