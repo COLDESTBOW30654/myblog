@@ -1,0 +1,90 @@
+---
+import BlogIcon from "./misc/BlogIcon.astro";
+---
+<div class="music-player" id="musicPlayer" role="region" aria-label="每日音乐播放器">
+	<div class="music-player-header">
+		<div class="music-player-source">
+			<span class="music-source-dot" aria-hidden="true"></span>
+			<span class="music-source-label" id="musicSourceLabel">今日推荐</span>
+		</div>
+		<button class="music-close-btn" id="musicCloseBtn" type="button" aria-label="关闭播放器" title="关闭播放器">
+			<BlogIcon name="close" />
+		</button>
+	</div>
+
+	<div class="music-player-main">
+		<div class="music-cover-wrapper" id="musicCoverTrigger">
+			<img class="music-cover" id="musicCover" src="https://cdn.blym.top/img/icon.png" alt="专辑封面" width="84" height="84" loading="lazy" />
+			<div class="music-cover-overlay" aria-hidden="true">
+				<span id="coverPlayIcon"><BlogIcon name="play" /></span>
+			</div>
+		</div>
+
+		<div class="music-info">
+			<div class="music-title-wrapper">
+				<div class="music-title" id="musicTitle">加载中...</div>
+			</div>
+			<div class="music-artist" id="musicArtist">未知艺术家</div>
+
+			<div class="music-progress-wrapper">
+				<div class="music-progress-bar" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+					<div class="music-progress-fill" id="musicProgressFill">
+						<div class="music-progress-handle" id="musicProgressHandle"></div>
+					</div>
+				</div>
+				<div class="music-time">
+					<span id="musicCurrentTime">0:00</span>
+					<span id="musicDuration">0:00</span>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="music-controls" role="toolbar" aria-label="播放控制">
+		<div class="music-controls-primary" role="group" aria-label="播放与模式">
+			<button class="music-btn music-btn-play" id="musicPlayBtn" type="button" aria-label="播放" title="播放 / 暂停">
+				<span id="playIcon" aria-hidden="true"><BlogIcon name="play" /></span>
+			</button>
+			<button class="music-btn music-btn-together" id="listenTogetherToggle" type="button" aria-label="一起听" title="实时一起听" aria-pressed="false">
+				<span id="listenTogetherIcon" aria-hidden="true"><BlogIcon name="headphones" /></span>
+				<span>一起听</span>
+			</button>
+		</div>
+
+		<div class="music-volume-wrapper" role="group" aria-label="音量控制">
+			<button class="music-btn music-btn-small" id="musicVolumeBtn" type="button" aria-label="静音切换" title="音量 / 静音" aria-pressed="false">
+				<span id="volumeIcon" aria-hidden="true"><BlogIcon name="volume-up" /></span>
+			</button>
+			<div class="music-volume-slider" id="musicVolumeSlider" role="slider" aria-label="音量调节" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" tabindex="0">
+				<div class="music-volume-fill" id="musicVolumeFill">
+					<div class="music-volume-handle" id="musicVolumeHandle"></div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="listen-together-status-bar" id="listenTogetherStatusBar">
+		<span class="together-status-dot" id="togetherStatusDot"></span>
+		<span class="together-status-text" id="listenTogetherStatus">一起听：未连接</span>
+	</div>
+
+	<div class="together-lyrics-section" id="togetherLyricsSection">
+		<div class="together-current-lyric" id="togetherCurrentLyric">
+			<span class="lyric-label">当前歌词</span>
+			<p class="lyric-text" id="togetherCurrentLyricText">纯音乐，请欣赏</p>
+		</div>
+		<div class="together-lyrics-container" id="togetherLyricsContainer">
+			<div class="together-lyrics-header">
+				<span>逐行歌词</span>
+				<button class="lyrics-toggle-btn" id="lyricsToggleBtn" type="button" aria-expanded="true" aria-controls="togetherLyricsList">收起</button>
+			</div>
+			<div class="together-lyrics-list expanded" id="togetherLyricsList"></div>
+		</div>
+	</div>
+
+	<audio id="musicAudio" preload="metadata"></audio>
+</div>
+
+<button class="music-toggle" id="musicToggle" type="button" aria-label="展开音乐播放器" title="今日音乐与一起听" aria-expanded="false" aria-controls="musicPlayer">
+	<BlogIcon name="music" />
+</button>

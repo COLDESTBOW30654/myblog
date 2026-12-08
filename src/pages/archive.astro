@@ -7,12 +7,74 @@ import { getPostUrlBySlug } from "../utils/url-utils";
 const allPosts = await getSortedPostsList();
 
 const archives: Record<string, typeof allPosts> = {};
+const dailyCounts: Record<string, number> = {};
 for (const post of allPosts) {
-	const yr = String(new Date(post.data.published).getFullYear());
+	const d = new Date(post.data.published);
+	const yr = String(d.getFullYear());
+	const ymd = d.toISOString().slice(0, 10);
+	dailyCounts[ymd] = (dailyCounts[ymd] || 0) + 1;
 	if (!archives[yr]) archives[yr] = [];
 	archives[yr].push(post);
 }
 const years = Object.keys(archives).sort((a, b) => Number(b) - Number(a));
+
+const todayMs = Date.now();
+const todayDate = new Date(todayMs);
+todayDate.setHours(0, 0, 0, 0);
+const dowToday = todayDate.getDay();
+const gridStartMs = todayDate.getTime() - (52 * 7 + dowToday) * 86400000;
+const cutoff365Ms = todayDate.getTime() - 364 * 86400000;
+
+interface HeatmapCell {
+	date: string;
+	count: number;
+	level: number;
+	future: boolean;
+}
+const heatmapWeeks: HeatmapCell[][] = [];
+const heatmapMonthLabels: Array<{ week: number; label: string }> = [];
+let activeDays365 = 0;
+let postsIn365 = 0;
+let prevMonth = "";
+
+for (let w = 0; w < 53; w++) {
+	const col: HeatmapCell[] = [];
+	for (let d = 0; d < 7; d++) {
+		const cellDate = new Date(gridStartMs + (w * 7 + d) * 86400000);
+		const isFuture = cellDate.getTime() > todayDate.getTime();
+		const y = cellDate.getFullYear();
+		const m = String(cellDate.getMonth() + 1).padStart(2, "0");
+		const day = String(cellDate.getDate()).padStart(2, "0");
+		const ymd = `${y}-${m}-${day}`;
+		const cnt = isFuture ? 0 : dailyCounts[ymd] || 0;
+		if (!isFuture && cellDate.getTime() >= cutoff365Ms && cnt > 0) {
+			activeDays365++;
+			postsIn365 += cnt;
+		}
+		if (d === 0 && !isFuture) {
+			const ym = `${y}-${m}`;
+			if (ym !== prevMonth) {
+				heatmapMonthLabels.push({ week: w, label: `${cellDate.getMonth() + 1}月` });
+				prevMonth = ym;
+			}
+		}
+		const level = cnt >= 4 ? 4 : cnt === 3 ? 3 : cnt === 2 ? 2 : cnt === 1 ? 1 : 0;
+		col.push({ date: ymd, count: cnt, level, future: isFuture });
+	}
+	heatmapWeeks.push(col);
+}
+
+const sortedDays = Object.keys(dailyCounts).sort();
+let bestStreak = 0;
+let runStreak = 0;
+let prevDayMs: number | null = null;
+for (const dayStr of sortedDays) {
+	const curMs = new Date(dayStr + "T00:00:00Z").getTime();
+	if (prevDayMs !== null && curMs - prevDayMs === 86400000) runStreak++;
+	else runStreak = 1;
+	if (runStreak > bestStreak) bestStreak = runStreak;
+	prevDayMs = curMs;
+}
 ---
 <MainGridLayout title="文章时间线归档" description={`共记录了 ${allPosts.length} 篇文章`}>
 	<div class="reading-page-container">
@@ -26,9 +88,73 @@ const years = Object.keys(archives).sort((a, b) => Number(b) - Number(a));
 			<div id="archiveCatRssBar" class="category-card-meta-bar" hidden></div>
 		</div>
 
+		<section class="side-card archive-heatmap-card onload-animation" aria-label="写作活跃度统计与热力图">
+			<div class="archive-heatmap-header">
+				<div class="archive-heatmap-title-group">
+					<h2 class="archive-heatmap-title"><BlogIcon name="calendar" /> <span>近一年写作足迹</span></h2>
+					<p class="archive-heatmap-sub">过去 365 天共发布 <strong>{postsIn365}</strong> 篇内容 · 活跃 <strong>{activeDays365}</strong> 天 · 历史最长连更 <strong>{bestStreak}</strong> 天</p>
+				</div>
+				<div class="archive-heatmap-kpis">
+					<span class="archive-kpi-pill"><BlogIcon name="book" /> {allPosts.length} 篇累计</span>
+				</div>
+			</div>
+
+			<div class="archive-heatmap-scroll">
+				<svg class="archive-heatmap-svg" viewBox="0 0 742 118" role="img" aria-label="过去 365 天文章发布热力图">
+					{heatmapMonthLabels.map((ml) => (
+						<text class="heatmap-month-lbl" x={30 + ml.week * 13} y="12">{ml.label}</text>
+					))}
+					<text class="heatmap-day-lbl" x="2" y="42">一</text>
+					<text class="heatmap-day-lbl" x="2" y="68">三</text>
+					<text class="heatmap-day-lbl" x="2" y="94">五</text>
+					{heatmapWeeks.map((week, wIdx) =>
+						week.map((cell, dIdx) =>
+							cell.future ? null : (
+								<rect
+									class={`heatmap-cell heatmap-level-${cell.level}`}
+									x={30 + wIdx * 13}
+									y={20 + dIdx * 13}
+									width="11"
+									height="11"
+									rx="2.5"
+									ry="2.5"
+									data-date={cell.date}
+									data-count={cell.count}
+									tabindex="0"
+								>
+									<title>{`${cell.date}：${cell.count} 篇文章`}</title>
+								</rect>
+							),
+						),
+					)}
+				</svg>
+			</div>
+
+			<div class="archive-heatmap-footer">
+				<div class="archive-year-jumps">
+					{years.map((yKey) => (
+						<a href={`#archive-year-${yKey}`} class="archive-year-chip" data-action="scroll-year" data-year={yKey}>
+							{yKey} ({archives[yKey].length})
+						</a>
+					))}
+					<button type="button" class="archive-year-chip is-clear" id="archiveDateClearBtn" data-action="clear-archive-date" hidden>取消日期高亮</button>
+				</div>
+				<div class="archive-heatmap-legend" aria-label="图例：少到多">
+					<span>少</span>
+					<span class="legend-box heatmap-level-0"></span>
+					<span class="legend-box heatmap-level-1"></span>
+					<span class="legend-box heatmap-level-2"></span>
+					<span class="legend-box heatmap-level-3"></span>
+					<span class="legend-box heatmap-level-4"></span>
+					<span>多</span>
+				</div>
+			</div>
+			<div id="archiveHeatmapTooltip" class="archive-heatmap-tooltip" hidden role="status"></div>
+		</section>
+
 		<div class="archive-timeline" id="archiveTimelineRoot">
 			{years.map((year) => (
-				<section class="archive-year-section onload-animation">
+				<section class="archive-year-section onload-animation" id={`archive-year-${year}`} data-year={year}>
 					<h2 class="archive-year-heading">
 						<BlogIcon name="calendar" />
 						<span>{year}</span>
@@ -37,7 +163,9 @@ const years = Object.keys(archives).sort((a, b) => Number(b) - Number(a));
 
 					<div class="archive-year-list">
 						{archives[year].map((item) => {
-							const dateStr = new Date(item.data.published).toISOString().slice(5, 10);
+							const isoFull = new Date(item.data.published).toISOString();
+							const dateStr = isoFull.slice(5, 10);
+							const fullDate = isoFull.slice(0, 10);
 							const tagsStr = Array.isArray(item.data.tags) ? item.data.tags.join("|") : "";
 							const catName = String(item.data.category || "").trim();
 							const catMeta = catName ? getCategoryMeta(String(item.data.categorySlug || "").trim() || catName) : null;
@@ -45,6 +173,7 @@ const years = Object.keys(archives).sort((a, b) => Number(b) - Number(a));
 							return (
 								<div
 									class="archive-item-row"
+									data-date={fullDate}
 									data-category={catName}
 									data-category-slug={catSlug}
 									data-tags={tagsStr}

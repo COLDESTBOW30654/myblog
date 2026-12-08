@@ -10,6 +10,8 @@
 	}
 	if (!Array.isArray(entries)) return;
 
+	var scriptLoadState = {};
+
 	function injectFallback(item) {
 		if (!item || !item.fallbackUrl || document.getElementById(item.id + '-fallback')) return;
 		if (item.type === 'style') {
@@ -22,6 +24,7 @@
 			var script = document.createElement('script');
 			script.id = item.id + '-fallback';
 			script.src = item.fallbackUrl;
+			script.setAttribute('data-cfasync', 'false');
 			script.defer = true;
 			document.head.appendChild(script);
 		}
@@ -30,18 +33,36 @@
 	entries.forEach(function (item) {
 		var el = document.getElementById(item.id);
 		if (!el) return;
+		if (item.type === 'script') {
+			el.addEventListener('load', function () {
+				scriptLoadState[item.id] = 'loaded';
+			});
+		}
 		el.addEventListener('error', function () {
+			if (item.type === 'script') scriptLoadState[item.id] = 'error';
 			injectFallback(item);
 		});
 	});
 
-	window.addEventListener('DOMContentLoaded', function () {
+	function runHealthCheck() {
 		entries.forEach(function (item) {
 			var el = document.getElementById(item.id);
 			if (!el) return;
-			if (item.type === 'style' && el.sheet === null) {
-				injectFallback(item);
+			if (item.type === 'style') {
+				if (el.sheet === null) {
+					injectFallback(item);
+				}
+			} else if (item.type === 'script') {
+				if (scriptLoadState[item.id] === 'error') {
+					injectFallback(item);
+				}
 			}
 		});
-	});
+	}
+
+	if (document.readyState === 'loading') {
+		window.addEventListener('DOMContentLoaded', runHealthCheck, { once: true });
+	} else {
+		runHealthCheck();
+	}
 })();

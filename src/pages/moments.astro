@@ -1,0 +1,100 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import BlogIcon from "@components/misc/BlogIcon.astro";
+import momentsData from "../data/moments.json";
+
+interface MomentItem {
+	id: number;
+	content: string;
+	type: string;
+	is_pinned?: boolean;
+	likes?: number;
+	created_at?: number;
+	created_at_iso?: string;
+}
+
+const initialMoments: MomentItem[] = Array.isArray((momentsData as { items?: MomentItem[] })?.items)
+	? ((momentsData as { items?: MomentItem[] }).items as MomentItem[])
+	: [];
+---
+<MainGridLayout title="动态与随笔" description="记录白鹿原嚒的日常碎片想法、更新随记与全站重要公告通知。">
+	<div class="reading-page-container">
+		<div class="reading-page-header onload-animation">
+			<h1 class="reading-page-title">
+				<span class="title-highlight">动态随笔与公告</span>
+			</h1>
+			<p class="reading-page-subtitle" id="momentsSubtitle">
+				共收录 <span id="momentsTotalCount">{initialMoments.length}</span> 条日常想法、创作足迹与站点通知
+			</p>
+
+			<div class="moments-filter-bar" id="momentsFilterBar">
+				<button type="button" class="filter-chip active" data-moment-filter="all">
+					<BlogIcon name="layer-group" /> <span>全部动态</span>
+				</button>
+				<button type="button" class="filter-chip" data-moment-filter="moment">
+					<BlogIcon name="comment-dots" /> <span>日常随笔</span>
+				</button>
+				<button type="button" class="filter-chip" data-moment-filter="announcement">
+					<BlogIcon name="bell" /> <span>站点公告</span>
+				</button>
+			</div>
+		</div>
+
+		<div class="moments-timeline" id="momentsTimelineRoot">
+			{initialMoments.length === 0 ? (
+				<div class="side-card reading-empty-card onload-animation" id="momentsLoadingPlaceholder">
+					<div class="empty-state-icon"><BlogIcon name="comment-dots" /></div>
+					<h3>正在同步最新动态时间轴...</h3>
+					<p>若暂未显示内容，系统将在连线主站后自动拉取近期动态与公告。</p>
+				</div>
+			) : (
+				initialMoments.map((item) => {
+					const isNotice = item.type === "announcement" || item.type === "notice";
+					const dateLabel = item.created_at_iso
+						? item.created_at_iso.slice(0, 16).replace("T", " ")
+						: "";
+					return (
+						<article
+							class:list={["moment-card", "onload-animation", { "is-announcement": isNotice, "is-pinned": Boolean(item.is_pinned) }]}
+							data-moment-id={item.id}
+							data-moment-type={isNotice ? "announcement" : "moment"}
+						>
+							<div class="moment-card-header">
+								<div class="moment-badges">
+									{item.is_pinned && (
+										<span class="moment-badge moment-badge-pinned">
+											<BlogIcon name="thumbtack" /> <span>置顶</span>
+										</span>
+									)}
+									<span class:list={["moment-badge", isNotice ? "moment-badge-notice" : "moment-badge-thought"]}>
+										<BlogIcon name={isNotice ? "bell" : "feather"} />
+										<span>{isNotice ? "全站公告" : "日常随笔"}</span>
+									</span>
+								</div>
+								<time class="moment-time" datetime={item.created_at_iso || ""}>
+									<BlogIcon name="clock" />
+									<span>{dateLabel}</span>
+								</time>
+							</div>
+							<div class="moment-card-body prose-content prose">
+								<p>{item.content}</p>
+							</div>
+							<div class="moment-card-footer">
+								<button
+									type="button"
+									class="moment-like-btn"
+									data-action="like-moment"
+									data-moment-id={item.id}
+									title="点赞鼓励"
+								>
+									<BlogIcon name="heart" />
+									<span class="moment-like-count">{item.likes || 0}</span>
+								</button>
+							</div>
+						</article>
+					);
+				})
+			)}
+		</div>
+	</div>
+</MainGridLayout>

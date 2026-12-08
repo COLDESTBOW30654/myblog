@@ -40,67 +40,6 @@ const backupDomain3 = "hengduan.de5.net";
     </div>
 </WidgetLayout>
 
-<script is:inline define:vars={{ primaryDomain, primaryDomain1, backupDomain2, backupDomain3 }}>
-    const domains = [primaryDomain, primaryDomain1, backupDomain2,backupDomain3 ];
-
-    function measureLatency(url, callback) {
-        const start = performance.now();
-        fetch(url + '?t=' + Date.now(), {
-            mode: 'no-cors',
-            cache: 'no-store'
-        }).then(() => {
-            const latency = Math.round(performance.now() - start);
-            callback(latency);
-        }).catch(() => {
-            callback(-1);
-        });
-    }
-
-    function updateLatency() {
-        domains.forEach(domain => {
-            measureLatency('https://' + domain, (latency) => {
-                const el = document.querySelector(`[data-latency="${domain}"]`);
-                if (el) {
-                    if (latency < 0) {
-                        el.textContent = '超时';
-                        el.classList.add('timeout');
-                    } else {
-                        el.textContent = latency + 'ms';
-                        el.classList.remove('timeout');
-                    }
-                }
-            });
-        });
-    }
-
-    function initDomainSwitcher() {
-        const currentHost = window.location.hostname;
-        const currentHostEl = document.getElementById('current-host');
-        if (currentHostEl) {
-            currentHostEl.textContent = currentHost;
-        }
-
-        const domainItems = document.querySelectorAll('.domain-item');
-        domainItems.forEach(item => {
-            const domain = item.dataset.domain;
-            if (currentHost === domain || currentHost.includes(domain)) {
-                item.classList.add('current');
-            } else {
-                item.classList.remove('current');
-            }
-        });
-
-        updateLatency();
-        setInterval(updateLatency, 30000);
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initDomainSwitcher);
-    } else {
-        initDomainSwitcher();
-    }
-</script>
-
 <style>
     .domain-switcher {
         display: flex;

@@ -12,12 +12,28 @@ export async function getStaticPaths() {
 	const blogEntries = await getSortedPosts();
 	return blogEntries.map((entry) => ({
 		params: { slug: entry.slug },
-		props: { entry },
+		props: { entry, allPosts: blogEntries },
 	}));
 }
 
-const { entry } = Astro.props;
+const { entry, allPosts = [] } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await entry.render();
+
+const entryTags = new Set(Array.isArray(entry.data.tags) ? entry.data.tags.map((t: string) => t.toLowerCase()) : []);
+const entryCat = String(entry.data.category || "").trim().toLowerCase();
+const relatedPosts = allPosts
+	.filter((other) => other.slug !== entry.slug)
+	.map((other) => {
+		const otherTags = Array.isArray(other.data.tags) ? other.data.tags.map((t: string) => t.toLowerCase()) : [];
+		let score = 0;
+		for (const ot of otherTags) if (entryTags.has(ot)) score += 3;
+		if (entryCat && String(other.data.category || "").trim().toLowerCase() === entryCat) score += 1;
+		return { other, score };
+	})
+	.filter((x) => x.score > 0)
+	.sort((a, b) => (b.score !== a.score ? b.score - a.score : new Date(b.other.data.published).getTime() - new Date(a.other.data.published).getTime()))
+	.slice(0, 4)
+	.map((x) => x.other);
 
 const history = getPostHistory(entry.id);
 const publishedDate = new Date(entry.data.published);
@@ -97,6 +113,13 @@ const jsonLd = {
 						<span><BlogIcon name="font" /> 约 {remarkPluginFrontmatter?.words || 0} 字</span>
 						<span><BlogIcon name="clock" /> 阅读预计 {remarkPluginFrontmatter?.minutes || 1} 分钟</span>
 						<span><BlogIcon name="eye" /> <span id="postViewCount">-</span> 次阅读</span>
+						<div class="post-comfort-tools" id="postComfortFontTools" role="group" aria-label="正文字号调节">
+							<span class="comfort-label">字号</span>
+							<button type="button" class="comfort-font-btn" data-action="set-reading-font" data-font-size="small" title="紧凑字号">A-</button>
+							<button type="button" class="comfort-font-btn is-active" data-action="set-reading-font" data-font-size="normal" title="默认舒适字号">A</button>
+							<button type="button" class="comfort-font-btn" data-action="set-reading-font" data-font-size="large" title="较大字号">A+</button>
+							<button type="button" class="comfort-font-btn" data-action="set-reading-font" data-font-size="xlarge" title="超大字号">A++</button>
+						</div>
 					</div>
 
 					<div class="post-detail-title-row">
@@ -209,6 +232,19 @@ const jsonLd = {
 							>
 								<BlogIcon name="copy" /> 复制链接
 							</button>
+							<button
+								type="button"
+								data-action="open-share-poster"
+								data-post-title={entry.data.title}
+								data-post-url={canonicalPostUrl}
+								data-post-summary={entry.data.description || ""}
+								data-post-date={formatDateToYYYYMMDD(publishedDate)}
+								data-post-cat={entry.data.category || "精选文章"}
+								class="share-btn expand-animation"
+								title="生成分享海报卡片"
+							>
+								<BlogIcon name="qrcode" /> 分享海报
+							</button>
 							<a
 								href={`https://t.me/share/url?url=${encodeURIComponent(canonicalPostUrl)}&text=${encodeURIComponent(entry.data.title)}`}
 								target="_blank"
@@ -240,16 +276,42 @@ const jsonLd = {
 					</div>
 
 					<div class="post-like-wrap">
-						<button
-							type="button"
-							id="postLikeBtn"
-							data-action="like-post"
-							data-post-slug={entry.slug}
-							class="post-like-btn expand-animation"
+						<div
+							class="reaction-bar"
+							id="postReactionsBar"
+							data-slug={entry.slug}
+							role="group"
+							aria-label="文章互动反馈"
 						>
-							<BlogIcon name="heart" />
-							<span>点赞支持 (<span id="postLikeCount">0</span>)</span>
-						</button>
+							<button
+								type="button"
+								id="postLikeBtn"
+								data-action="toggle-reaction"
+								data-reaction="like"
+								data-post-slug={entry.slug}
+								class="reaction-chip is-like expand-animation"
+								aria-pressed="false"
+							>
+								<BlogIcon name="heart" />
+								<span class="reaction-label">赞同</span>
+								<span class="reaction-count" id="postLikeCount" data-reaction-count="like">0</span>
+							</button>
+							<button type="button" data-action="toggle-reaction" data-reaction="helpful" data-post-slug={entry.slug} class="reaction-chip expand-animation" aria-pressed="false">
+								<BlogIcon name="lightbulb" />
+								<span class="reaction-label">启发</span>
+								<span class="reaction-count" data-reaction-count="helpful">0</span>
+							</button>
+							<button type="button" data-action="toggle-reaction" data-reaction="spark" data-post-slug={entry.slug} class="reaction-chip expand-animation" aria-pressed="false">
+								<BlogIcon name="sparkles" />
+								<span class="reaction-label">共鸣</span>
+								<span class="reaction-count" data-reaction-count="spark">0</span>
+							</button>
+							<button type="button" data-action="toggle-reaction" data-reaction="rocket" data-post-slug={entry.slug} class="reaction-chip expand-animation" aria-pressed="false">
+								<BlogIcon name="rocket" />
+								<span class="reaction-label">催更</span>
+								<span class="reaction-count" data-reaction-count="rocket">0</span>
+							</button>
+						</div>
 					</div>
 
 					<div class="prev-next-grid">
@@ -280,8 +342,55 @@ const jsonLd = {
 							</div>
 						)}
 					</div>
+
+					{relatedPosts.length > 0 && (
+						<section class="related-posts-section not-prose" aria-label="相关推荐文章">
+							<h2 class="related-posts-heading">
+								<BlogIcon name="sparkles" />
+								<span>相关推荐阅读</span>
+							</h2>
+							<div class="related-posts-grid">
+								{relatedPosts.map((rel) => (
+									<a href={getPostUrlBySlug(rel.slug)} class="related-post-card expand-animation">
+										<div class="related-post-meta">
+											{rel.data.category && <span class="related-post-cat">{rel.data.category}</span>}
+											<time datetime={formatDateToYYYYMMDD(new Date(rel.data.published))}>
+												{formatDateToYYYYMMDD(new Date(rel.data.published))}
+											</time>
+										</div>
+										<h3 class="related-post-title">{rel.data.title}</h3>
+										{rel.data.description && (
+											<p class="related-post-summary">{String(rel.data.description).slice(0, 72)}</p>
+										)}
+									</a>
+								))}
+							</div>
+						</section>
+					)}
 				</div>
 			</article>
+
+			<div id="sharePosterModal" class="share-poster-backdrop" role="dialog" aria-modal="true" aria-label="生成分享海报卡片" hidden>
+				<div class="share-poster-dialog">
+					<div class="share-poster-dialog-head">
+						<h3><BlogIcon name="qrcode" /> <span>文章分享海报卡片</span></h3>
+						<button type="button" class="btn-icon btn-sm" data-action="close-share-poster" aria-label="关闭海报弹窗">
+							<BlogIcon name="close" />
+						</button>
+					</div>
+					<div class="share-poster-canvas-wrap">
+						<canvas id="sharePosterCanvas" width="840" height="1140"></canvas>
+					</div>
+					<div class="share-poster-dialog-foot">
+						<span id="sharePosterStatus" class="share-poster-status">可直接下载高清 PNG 海报</span>
+						<div class="share-poster-actions">
+							<button type="button" class="btn btn-primary btn-sm" data-action="download-share-poster">
+								<BlogIcon name="copy" /> <span>下载高清海报</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
 
 			<!-- 安全嵌入式评论讨论区 (登录鉴权与内容渲染均隔离于主站域内) -->
 			<section

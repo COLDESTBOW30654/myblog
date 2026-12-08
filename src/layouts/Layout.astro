@@ -5,6 +5,7 @@ import sriManifest from "../data/sri-manifest.json";
 import { getTagList } from "../utils/content-utils";
 import Dock from "../components/Dock.astro";
 import Footer from "../components/Footer.astro";
+import MusicPlayer from "../components/MusicPlayer.astro";
 import Navbar from "../components/Navbar.astro";
 import BlogIcon from "../components/misc/BlogIcon.astro";
 
@@ -45,24 +46,27 @@ const ogImage = "https://cdn.blym.top/img/myicon.png";
 const apiBase = String((siteMeta as Record<string, unknown>).api_base || "https://blog.blym.top");
 const assets = sriManifest.assets as Record<
 	string,
-	{ url: string; fallback_url: string; integrity: string; type: string }
+	{ path?: string; url: string; fallback_url: string; integrity: string; type: string }
 >;
 
 const sriFallbackMeta = JSON.stringify([
-	{ id: "blym-fonts-css", type: "style", fallbackUrl: assets.fonts_css.fallback_url },
-	{ id: "blym-theme-css", type: "style", fallbackUrl: assets.theme_css.fallback_url },
-	{ id: "blym-motion-css", type: "style", fallbackUrl: assets.motion_css.fallback_url },
-	{ id: "blym-icons-js", type: "script", fallbackUrl: assets.icons_js.fallback_url },
-	{ id: "blym-bridge-js", type: "script", fallbackUrl: assets.mirror_bridge_js.fallback_url },
+	{ id: "blym-fonts-css", type: "style", fallbackUrl: assets.fonts_css.url },
+	{ id: "blym-theme-css", type: "style", fallbackUrl: assets.theme_css.url },
+	{ id: "blym-motion-css", type: "style", fallbackUrl: assets.motion_css.url },
+	...(assets.music_css ? [{ id: "blym-music-css", type: "style", fallbackUrl: assets.music_css.url }] : []),
+	{ id: "blym-icons-js", type: "script", fallbackUrl: assets.icons_js.url },
+	{ id: "blym-bridge-js", type: "script", fallbackUrl: assets.mirror_bridge_js.url },
+	...(assets.music_js ? [{ id: "blym-music-js", type: "script", fallbackUrl: assets.music_js.url }] : []),
 ]);
 
 const cspPolicy = [
 	"default-src 'self'",
-	"script-src 'self' https://blog.blym.top",
+	"script-src 'self' https://blog.blym.top https://static.cloudflareinsights.com https://www.clarity.ms",
 	"style-src 'self' 'unsafe-inline' https://blog.blym.top https://font.sec.miui.com",
 	"img-src 'self' data: https: http:",
-	"font-src 'self' data: https://blog.blym.top https://font.sec.miui.com",
-	"connect-src 'self' https://blog.blym.top wss://blog.blym.top https://api.blym.top https://cdn.blym.top https://v1.hitokoto.cn https://v2.jinrishici.com https://api.github.com",
+	"font-src 'self' data: https://blog.blym.top https://font.sec.miui.com https://cdn-file.hyperos.mi.com",
+	"media-src 'self' https: http: data: blob:",
+	"connect-src 'self' https://blog.blym.top wss://blog.blym.top https://api.blym.top https://blym.top wss://163.blym.top https://api.injahow.cn https://cdn.blym.top https://v1.hitokoto.cn https://v2.jinrishici.com https://api.github.com https://blog.119567.xyz https://hengduan.dpdns.org https://hengduan.de5.net https://cloudflareinsights.com https://www.clarity.ms",
 	"frame-src https://blog.blym.top https://player.bilibili.com",
 	"object-src 'none'",
 	"base-uri 'self'",
@@ -116,45 +120,56 @@ try {
 	<link rel="preconnect" href="https://cdn.blym.top" crossorigin />
 	<link rel="preconnect" href="https://font.sec.miui.com" crossorigin />
 
-	<script is:inline src="/assets/js/theme-init.js?v=5.5"></script>
+	<script is:inline data-cfasync="false" src="/assets/js/theme-init.js?v=6.2"></script>
 
 	<link
 		id="blym-fonts-css"
 		rel="stylesheet"
-		href={assets.fonts_css.url}
-		integrity={assets.fonts_css.integrity}
-		crossorigin="anonymous"
+		href={assets.fonts_css.fallback_url || assets.fonts_css.path}
 	/>
 	<link
 		id="blym-theme-css"
 		rel="stylesheet"
-		href={assets.theme_css.url}
-		integrity={assets.theme_css.integrity}
-		crossorigin="anonymous"
+		href={assets.theme_css.fallback_url || assets.theme_css.path}
 	/>
 	<link
 		id="blym-motion-css"
 		rel="stylesheet"
-		href={assets.motion_css.url}
-		integrity={assets.motion_css.integrity}
-		crossorigin="anonymous"
+		href={assets.motion_css.fallback_url || assets.motion_css.path}
 	/>
+	{assets.music_css && (
+		<link
+			id="blym-music-css"
+			rel="stylesheet"
+			href={assets.music_css.fallback_url || assets.music_css.path}
+		/>
+	)}
 
 	<script
+		is:inline
 		id="blym-icons-js"
-		src={assets.icons_js.url}
-		integrity={assets.icons_js.integrity}
-		crossorigin="anonymous"
+		data-cfasync="false"
+		src={assets.icons_js.fallback_url || assets.icons_js.path}
 		defer
 	></script>
 	<script
+		is:inline
 		id="blym-bridge-js"
-		src={assets.mirror_bridge_js.url}
-		integrity={assets.mirror_bridge_js.integrity}
-		crossorigin="anonymous"
+		data-cfasync="false"
+		src={assets.mirror_bridge_js.fallback_url || assets.mirror_bridge_js.path}
 		defer
 	></script>
-	<script is:inline src="/assets/js/sri-fallback.js?v=5.5" defer></script>
+	{assets.music_js && (
+		<script
+			is:inline
+			id="blym-music-js"
+			data-cfasync="false"
+			src={assets.music_js.fallback_url || assets.music_js.path}
+			defer
+		></script>
+	)}
+	<script is:inline data-cfasync="false" src="/assets/js/sri-fallback.js?v=6.2" defer></script>
+	<script is:inline data-cfasync="false" src="/assets/js/static-widgets.js?v=6.2" defer></script>
 
 	<slot name="head" />
 </head>
@@ -168,6 +183,8 @@ try {
 	</main>
 
 	<Dock />
+
+	<MusicPlayer />
 
 	<!-- 右下角 NewPostNotification Diff 变更通知铃铛 -->
 	<div id="newPostNotification" class="new-post-notification" hidden>
@@ -209,7 +226,7 @@ try {
 			<BlogIcon name="close" />
 		</button>
 		<div class="blog-lightbox-dialog">
-			<img id="lightboxImg" class="blog-lightbox-img" src="" alt="" />
+			<img id="lightboxImg" class="blog-lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" />
 			<div id="lightboxCaption" class="blog-lightbox-caption"></div>
 		</div>
 	</div>

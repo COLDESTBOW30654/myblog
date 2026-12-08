@@ -72,7 +72,22 @@ const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
 			searchResults = fakeResult;
 		} else {
 			searchResults = [];
-			console.error("Pagefind is not available in production environment.");
+		}
+
+		if (searchResults.length === 0 && !import.meta.env.DEV) {
+			try {
+				const apiRes = await fetch(`https://blog.blym.top/api/search.php?q=${encodeURIComponent(keyword)}&limit=8`);
+				if (apiRes.ok) {
+					const payload = await apiRes.json();
+					if (payload?.success && Array.isArray(payload.results)) {
+						searchResults = payload.results.map((item: { slug: string; title: string; summary?: string }) => ({
+							url: url(`/posts/${encodeURIComponent(item.slug)}`),
+							meta: { title: item.title },
+							excerpt: item.summary || "",
+						}));
+					}
+				}
+			} catch (_) {}
 		}
 
 		result = searchResults;

@@ -16,8 +16,7 @@
         reading_font_size: 'normal'
     };
 
-    let crossOriginToken = '';
-    let tokenExpiresAt = 0;
+    let crossOriginTokenMap = Object.create(null);
     let searchIndexCache = null;
     let currentCalYear = new Date().getFullYear();
     let currentCalMonth = new Date().getMonth() + 1;
@@ -847,19 +846,24 @@
     }
 
     async function ensureCrossOriginToken(slug) {
+        const cleanSlug = String(slug || '').trim();
+        if (!cleanSlug) return '';
         const nowSec = Math.floor(Date.now() / 1000);
-        if (crossOriginToken && tokenExpiresAt - 60 > nowSec) {
-            return crossOriginToken;
+        const cached = crossOriginTokenMap[cleanSlug];
+        if (cached && cached.expiresAt - 60 > nowSec) {
+            return cached.token;
         }
         try {
-            const url = `${getApiBase()}/api/comments.php?action=token&slug=${encodeURIComponent(slug || '')}`;
+            const url = `${getApiBase()}/api/comments.php?action=token&slug=${encodeURIComponent(cleanSlug)}`;
             const res = await fetch(url);
             if (!res.ok) return '';
             const data = await res.json();
             if (data && data.success && data.cross_origin_token) {
-                crossOriginToken = data.cross_origin_token;
-                tokenExpiresAt = Number(data.token_expires_at || (nowSec + 3500));
-                return crossOriginToken;
+                crossOriginTokenMap[cleanSlug] = {
+                    token: data.cross_origin_token,
+                    expiresAt: Number(data.token_expires_at || (nowSec + 3500))
+                };
+                return data.cross_origin_token;
             }
         } catch (_) {}
         return '';

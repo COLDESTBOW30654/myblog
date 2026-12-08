@@ -15,6 +15,7 @@ const isHomeActive = pathNow === "/" || /^\/\d+$/.test(pathNow);
 const isArchiveActive = pathNow.startsWith("/archive");
 const isCatActive = pathNow.startsWith("/categories");
 const isTagActive = pathNow.startsWith("/tags");
+const isMomentsActive = pathNow.startsWith("/moments");
 const isGalleryActive = pathNow.startsWith("/gallery");
 const isAboutActive = pathNow.startsWith("/about");
 ---
@@ -47,6 +48,9 @@ const isAboutActive = pathNow.startsWith("/about");
 			</a>
 			<a href="/tags" class:list={["nav-link", { active: isTagActive }]} role="menuitem">
 				<span>标签</span>
+			</a>
+			<a href="/moments" class:list={["nav-link", { active: isMomentsActive }]} role="menuitem">
+				<span>动态</span>
 			</a>
 			<a href="/gallery" class:list={["nav-link", { active: isGalleryActive }]} role="menuitem">
 				<span>图库</span>
