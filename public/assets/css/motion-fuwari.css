@@ -21,15 +21,16 @@
    ========================================================================== */
 .layout-container {
     transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: opacity, transform;
 }
 
 .layout-container.page-fade-out {
     opacity: 0;
     transform: translateY(-6px) scale(0.995);
+    will-change: opacity, transform;
 }
 
 .layout-container.page-fade-in {
+    will-change: opacity, transform;
     animation: fuwari-page-glide-in 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 

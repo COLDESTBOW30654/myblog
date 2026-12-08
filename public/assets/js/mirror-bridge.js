@@ -2534,9 +2534,15 @@
     }
 
     function initStaticSharePosterModal() {
-        const modal = document.getElementById('sharePosterModal');
-        if (!modal || modal.dataset.bound === '1') return;
-        modal.dataset.bound = '1';
+        const currentModal = document.getElementById('sharePosterModal');
+        if (!currentModal) return;
+
+        document.querySelectorAll('body > #sharePosterModal').forEach((stale) => {
+            if (stale !== currentModal) stale.remove();
+        });
+
+        if (document.documentElement.dataset.staticPosterGlobalBound === '1') return;
+        document.documentElement.dataset.staticPosterGlobalBound = '1';
 
         const QR_ECC_CODEWORDS_L = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18];
         const QR_TOTAL_BLOCKS_L  = [0, 1,  1,  1,  1,  1,  2,  2,  2,  2,  4];
@@ -2736,9 +2742,29 @@
             ctx.fillText(String(meta.url || '').replace(/^https?:\/\//i, '').slice(0, 42), padX, 962);
         };
 
+        const resolveActiveModal = () => {
+            const insideMain = document.querySelector('main #sharePosterModal');
+            const atBody = document.querySelector('body > #sharePosterModal');
+            if (insideMain && atBody && insideMain !== atBody) {
+                atBody.remove();
+            }
+            return document.getElementById('sharePosterModal');
+        };
+
+        const closePosterModal = () => {
+            const active = document.getElementById('sharePosterModal');
+            if (active) active.hidden = true;
+            document.body.style.overflow = '';
+        };
+
         document.addEventListener('click', (e) => {
             const openBtn = e.target.closest('[data-action="open-share-poster"]');
             if (openBtn) {
+                const modal = resolveActiveModal();
+                if (!modal) return;
+                if (modal.parentElement !== document.body) {
+                    document.body.appendChild(modal);
+                }
                 modal.hidden = false;
                 document.body.style.overflow = 'hidden';
                 render({
@@ -2750,9 +2776,9 @@
                 });
                 return;
             }
-            if (e.target === modal || e.target.closest('[data-action="close-share-poster"]')) {
-                modal.hidden = true;
-                document.body.style.overflow = '';
+            const activeModal = document.getElementById('sharePosterModal');
+            if (activeModal && !activeModal.hidden && (e.target === activeModal || e.target.closest('[data-action="close-share-poster"]'))) {
+                closePosterModal();
                 return;
             }
             if (e.target.closest('[data-action="download-share-poster"]')) {
@@ -2765,9 +2791,20 @@
                 showToast('分享海报已保存！');
             }
         });
+
+        document.addEventListener('keydown', (e) => {
+            const activeModal = document.getElementById('sharePosterModal');
+            if (e.key === 'Escape' && activeModal && !activeModal.hidden) {
+                closePosterModal();
+            }
+        });
     }
 
     function bootMirrorBridge() {
+        document.querySelectorAll('body > #sharePosterModal').forEach((m) => {
+            if (!m.hidden) document.body.style.overflow = '';
+            m.remove();
+        });
         const guards = [
             initThemeWatcher,
             () => { if (window.Icon && typeof window.Icon.replace === 'function') window.Icon.replace(); },

@@ -6482,7 +6482,7 @@ html[data-reading-font="xlarge"] #articleProse { font-size: 1.25rem; }
     padding: 10px 12px;
     border-radius: 12px;
     text-decoration: none;
-    background: var(--color-surface-soft, rgba(255, 255, 255, 0.6));
+    background: var(--color-page, rgba(15, 23, 42, 0.04));
     border: 1px solid var(--color-border, rgba(148, 163, 184, 0.2));
     transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
@@ -6965,7 +6965,7 @@ html[data-reading-font="xlarge"] #articleProse { font-size: 1.25rem; }
     padding: 14px 16px;
     border-radius: 16px;
     text-decoration: none;
-    background: var(--color-surface-soft, rgba(255, 255, 255, 0.55));
+    background: var(--color-page, rgba(255, 255, 255, 0.55));
     border: 1px solid var(--color-border, rgba(148, 163, 184, 0.24));
     transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -7011,9 +7011,10 @@ html[data-reading-font="xlarge"] #articleProse { font-size: 1.25rem; }
 .share-poster-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 1200;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(8px);
+    z-index: 2500;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -7031,9 +7032,10 @@ html[data-reading-font="xlarge"] #articleProse { font-size: 1.25rem; }
     overflow-y: auto;
     border-radius: 22px;
     padding: 16px 18px;
-    background: var(--glass-bg, rgba(255, 255, 255, 0.92));
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    box-shadow: 0 24px 54px rgba(15, 23, 42, 0.25);
+    background: var(--color-surface, rgba(255, 255, 255, 0.96));
+    color: var(--color-text, #0f172a);
+    border: 1px solid var(--color-border-strong, rgba(255, 255, 255, 0.8));
+    box-shadow: 0 24px 54px rgba(15, 23, 42, 0.32);
 }
 
 .share-poster-dialog-head {
