@@ -1,6 +1,11 @@
 {
   "changelog-1.md": [
     {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
+    {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
       "message": "feat(post): scheduled publish 定时隐藏测试标题"
@@ -117,6 +122,11 @@
     }
   ],
   "changelog-2.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
@@ -235,6 +245,11 @@
   ],
   "changelog-3.md": [
     {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
+    {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
       "message": "feat(post): scheduled publish 定时隐藏测试标题"
@@ -351,6 +366,11 @@
     }
   ],
   "changelog-4.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
@@ -469,6 +489,11 @@
   ],
   "changelog-5.md": [
     {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
+    {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
       "message": "feat(post): scheduled publish 定时隐藏测试标题"
@@ -505,6 +530,11 @@
     }
   ],
   "changelog-6.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
@@ -543,42 +573,10 @@
   ],
   "changelog-7.md": [
     {
-      "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
-      "date": "2026-12-07 13:39:09 +0800",
-      "message": "feat(post): scheduled publish 定时隐藏测试标题"
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
     },
-    {
-      "hash": "5fdbee4f11834df097bd8ce0cc242aa219a9b0a8",
-      "date": "2026-12-06 22:51:21 +0800",
-      "message": "下线文章：一言"
-    },
-    {
-      "hash": "9875358f53a5151e57330ce0dab0a05e0137bca0",
-      "date": "2026-12-06 22:47:27 +0800",
-      "message": "更新文章：xnn-add日常之-薄荷甜心厨师与暴躁排位王的双重奏"
-    },
-    {
-      "hash": "d223d1bd29d6370e2f51d3d17c981e079e492b63",
-      "date": "2026-12-06 18:28:19 +0800",
-      "message": "发布文章：秘而不宣的日常"
-    },
-    {
-      "hash": "48fce33c35521258a2798b83ab5de07b9dec5cae",
-      "date": "2026-12-06 18:07:15 +0800",
-      "message": "chore(taxonomy): update category add小故事"
-    },
-    {
-      "hash": "5466ec465ccf96e3000c10a0a4b9fd4da80db6b3",
-      "date": "2026-12-06 18:03:46 +0800",
-      "message": "docs(changelog): publish changelog-5 to changelog-8"
-    },
-    {
-      "hash": "88676376eee2856564fb3e7d3d532f9b7b4c59cf",
-      "date": "2026-12-06 18:00:02 +0800",
-      "message": "docs(changelog): publish changelog-5 to changelog-8"
-    }
-  ],
-  "changelog-8.md": [
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
@@ -616,6 +614,11 @@
     }
   ],
   "daily-1.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
@@ -743,6 +746,11 @@
     }
   ],
   "post-1.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
@@ -916,6 +924,11 @@
   ],
   "post-2.md": [
     {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
+    {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
       "message": "feat(post): scheduled publish 定时隐藏测试标题"
@@ -1032,6 +1045,11 @@
     }
   ],
   "project-1.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
@@ -1165,6 +1183,11 @@
   ],
   "project-2.md": [
     {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
+    {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
       "message": "feat(post): scheduled publish 定时隐藏测试标题"
@@ -1292,6 +1315,11 @@
   ],
   "project-3.md": [
     {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
+    {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
       "message": "feat(post): scheduled publish 定时隐藏测试标题"
@@ -1413,6 +1441,11 @@
     }
   ],
   "project-4.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
@@ -1536,6 +1569,11 @@
   ],
   "xnnadd-1.md": [
     {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
+    {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
       "message": "feat(post): scheduled publish 定时隐藏测试标题"
@@ -1556,7 +1594,19 @@
       "message": "发布文章：秘而不宣的日常"
     }
   ],
+  "xnnadd-2.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    }
+  ],
   "yiyan-1.md": [
+    {
+      "hash": "78e7e50a7654fdb469348a614c897c2abc65eafa",
+      "date": "2026-12-08 13:57:30 +0800",
+      "message": "发布文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
+    },
     {
       "hash": "faeaa7810edaccede4395f935916b4aa2aea286f",
       "date": "2026-12-07 13:39:09 +0800",
