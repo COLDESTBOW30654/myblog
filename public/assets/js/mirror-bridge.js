@@ -3283,6 +3283,27 @@
             }
             return;
         }
+        if (access.mode === 'password' && slug) {
+            let storedToken = '';
+            try { storedToken = sessionStorage.getItem(`blym_post_unlock_token:${slug}`) || ''; } catch (_) {}
+            if (storedToken) {
+                fetch(`${getApiBase()}/api/post_unlock.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ slug, unlock_token: storedToken })
+                })
+                    .then((r) => r.json())
+                    .then((data) => {
+                        if (data && data.success) {
+                            applyUnlockedContent(proseEl, document.getElementById('postAccessGate'), data);
+                        } else {
+                            try { sessionStorage.removeItem(`blym_post_unlock_token:${slug}`); } catch (_) {}
+                        }
+                    })
+                    .catch(() => {});
+            }
+        }
 
         // 未解锁但文章受保护：确保静态页不会意外露出正文并渲染解锁表单
         if (!proseEl.hidden) {
@@ -3348,6 +3369,9 @@
                 });
                 const data = await res.json();
                 if (data && data.success) {
+                    if (data.unlock_token) {
+                        try { sessionStorage.setItem(`blym_post_unlock_token:${slug}`, data.unlock_token); } catch (_) {}
+                    }
                     applyUnlockedContent(proseEl, gate, data);
                     showToast('文章已解锁，欢迎阅读');
                 } else if (statusEl) {
