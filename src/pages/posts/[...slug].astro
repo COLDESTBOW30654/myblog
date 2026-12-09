@@ -192,30 +192,13 @@ const jsonLd = {
 					</div>
 				</header>
 
-				<!-- 文章阅读前提醒 (API 实时驱动，零静态构建成本) -->
+				<!-- 文章阅读前提醒 (API 实时驱动，零静态构建成本；弹窗容器置于外层避免 transform 裁切) -->
 				<div class="post-pre-read-banner tone-warning" id="postPreReadBanner" hidden>
 					<div class="pre-read-banner-head">
 						<span class="pre-read-badge" id="preReadBannerBadge"><BlogIcon name="warning" /> <span>阅读提示</span></span>
 						<strong class="pre-read-title" id="preReadBannerTitle"></strong>
 					</div>
 					<div class="pre-read-banner-body" id="preReadBannerBody"></div>
-				</div>
-
-				<div class="post-pre-read-overlay" id="postPreReadOverlay" role="dialog" aria-modal="true" aria-labelledby="preReadModalTitle" data-notice-enabled="0" hidden>
-					<div class="post-pre-read-modal tone-warning" id="postPreReadModalCard">
-						<div class="pre-read-modal-accent"></div>
-						<div class="pre-read-modal-header">
-							<span class="pre-read-badge" id="preReadModalBadge"><BlogIcon name="warning" /> <span>阅读前提醒</span></span>
-						</div>
-						<h2 class="pre-read-modal-title" id="preReadModalTitle">阅读前提醒</h2>
-						<div class="pre-read-modal-body" id="preReadModalBody"></div>
-						<div class="pre-read-modal-actions">
-							<a href="/" class="btn btn-ghost btn-sm"><BlogIcon name="arrow-left" /> <span>返回列表</span></a>
-							<button type="button" class="btn btn-primary btn-sm" id="preReadConfirmBtn" data-action="confirm-pre-read">
-								<BlogIcon name="check" /> <span>我已了解并继续阅读</span>
-							</button>
-						</div>
-					</div>
 				</div>
 
 				<!-- 专栏连载导航（构建时初渲染 + views API 实时补充新章节） -->
@@ -617,5 +600,22 @@ const jsonLd = {
 				</div>
 			</aside>
 		)}
+	</div>
+
+	<div class="post-pre-read-overlay" id="postPreReadOverlay" role="dialog" aria-modal="true" aria-labelledby="preReadModalTitle" data-notice-enabled="0" hidden>
+		<div class="post-pre-read-modal tone-warning" id="postPreReadModalCard">
+			<div class="pre-read-modal-accent"></div>
+			<div class="pre-read-modal-header">
+				<span class="pre-read-badge" id="preReadModalBadge"><BlogIcon name="warning" /> <span>阅读前提醒</span></span>
+			</div>
+			<h2 class="pre-read-modal-title" id="preReadModalTitle">阅读前提醒</h2>
+			<div class="pre-read-modal-body" id="preReadModalBody"></div>
+			<div class="pre-read-modal-actions">
+				<a href="/" class="btn btn-ghost btn-sm"><BlogIcon name="arrow-left" /> <span>返回列表</span></a>
+				<button type="button" class="btn btn-primary btn-sm" id="preReadConfirmBtn" data-action="confirm-pre-read">
+					<BlogIcon name="check" /> <span>我已了解并继续阅读</span>
+				</button>
+			</div>
+		</div>
 	</div>
 </MainGridLayout>

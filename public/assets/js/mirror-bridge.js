@@ -3059,6 +3059,9 @@
             if (proseEl) proseEl.classList.remove('is-pre-read-locked');
             document.body.classList.remove('has-pre-read-modal');
         } else {
+            if (overlay.parentElement !== document.body) {
+                document.body.appendChild(overlay);
+            }
             overlay.hidden = false;
             if (proseEl && !proseEl.hidden) proseEl.classList.add('is-pre-read-locked');
             document.body.classList.add('has-pre-read-modal');
@@ -3081,6 +3084,9 @@
                 if (proseEl) proseEl.classList.remove('is-pre-read-locked');
                 document.body.classList.remove('has-pre-read-modal');
             } else {
+                if (overlay.parentElement !== document.body) {
+                    document.body.appendChild(overlay);
+                }
                 overlay.hidden = false;
                 if (proseEl && !proseEl.hidden) proseEl.classList.add('is-pre-read-locked');
                 document.body.classList.add('has-pre-read-modal');
@@ -3571,10 +3577,11 @@
     }
 
     function bootMirrorBridge() {
-        document.querySelectorAll('body > #sharePosterModal').forEach((m) => {
+        document.querySelectorAll('body > #sharePosterModal, body > #postPreReadOverlay').forEach((m) => {
             if (!m.hidden) document.body.style.overflow = '';
             m.remove();
         });
+        document.body.classList.remove('has-pre-read-modal');
         if (!document.getElementById('postZenBtn') && document.body.classList.contains('is-zen-reading')) {
             toggleMirrorZenMode(false);
         }

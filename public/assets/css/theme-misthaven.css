@@ -7332,6 +7332,12 @@ html[data-reading-font="xlarge"] #articleProse { font-size: 1.25rem; }
     border-color: rgba(255, 255, 255, 0.14);
 }
 
+[data-theme="dark"] .post-pre-read-modal {
+    background: rgba(15, 23, 42, 0.96);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+}
+
 /* 专栏连载导航卡 */
 .post-series-card {
     margin: 14px 0 18px;
