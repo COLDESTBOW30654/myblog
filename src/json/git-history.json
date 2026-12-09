@@ -1,6 +1,11 @@
 {
   "changelog-1.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -127,6 +132,11 @@
     }
   ],
   "changelog-2.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
     {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
@@ -255,6 +265,11 @@
   ],
   "changelog-3.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -381,6 +396,11 @@
     }
   ],
   "changelog-4.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
     {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
@@ -509,6 +529,11 @@
   ],
   "changelog-5.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -555,6 +580,11 @@
     }
   ],
   "changelog-6.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
     {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
@@ -603,6 +633,11 @@
   ],
   "changelog-7.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -648,7 +683,60 @@
       "message": "docs(changelog): publish changelog-5 to changelog-8"
     }
   ],
+  "changelog-9.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
+      "hash": "ef1f08105930e66f39f10c765d3ed04c9f031685",
+      "date": "2026-12-08 14:59:14 +0800",
+      "message": "fix(static-mirror): switch to same-origin assets and backfill changelogs"
+    }
+  ],
+  "changelog-history-1011.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
+      "hash": "ef1f08105930e66f39f10c765d3ed04c9f031685",
+      "date": "2026-12-08 14:59:14 +0800",
+      "message": "fix(static-mirror): switch to same-origin assets and backfill changelogs"
+    }
+  ],
+  "changelog-history-1121.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
+      "hash": "ef1f08105930e66f39f10c765d3ed04c9f031685",
+      "date": "2026-12-08 14:59:14 +0800",
+      "message": "fix(static-mirror): switch to same-origin assets and backfill changelogs"
+    }
+  ],
+  "changelog-history-1126.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
+      "hash": "ef1f08105930e66f39f10c765d3ed04c9f031685",
+      "date": "2026-12-08 14:59:14 +0800",
+      "message": "fix(static-mirror): switch to same-origin assets and backfill changelogs"
+    }
+  ],
   "daily-1.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
     {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
@@ -786,6 +874,11 @@
     }
   ],
   "post-1.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
     {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
@@ -969,6 +1062,11 @@
   ],
   "post-2.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -1095,6 +1193,11 @@
     }
   ],
   "project-1.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
     {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
@@ -1238,6 +1341,11 @@
   ],
   "project-2.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -1375,6 +1483,11 @@
   ],
   "project-3.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -1506,6 +1619,11 @@
     }
   ],
   "project-4.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
     {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
@@ -1639,6 +1757,11 @@
   ],
   "xnnadd-1.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -1671,6 +1794,11 @@
   ],
   "xnnadd-2.md": [
     {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
+    {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
       "message": "更新文章：xnn-add日常之-酒红格纹裙与暴走电吉他！add的雨夜摇滚大冒险"
@@ -1682,6 +1810,11 @@
     }
   ],
   "yiyan-1.md": [
+    {
+      "hash": "993e1007affa95c8ee20eddbe97976fe2652d5c6",
+      "date": "2026-12-09 13:18:54 +0800",
+      "message": "更新文章：视奸我 - 网易云音乐播放状态展示"
+    },
     {
       "hash": "94d3841403ed127b8703c7eadd5ec8074eda11db",
       "date": "2026-12-08 13:58:35 +0800",
