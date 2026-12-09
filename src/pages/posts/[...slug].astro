@@ -56,7 +56,19 @@ const coverSrc = rawCover
 		: "/" + rawCover.replace(/^\/+/, "")
 	: "";
 
-const tocItems = (headings || []).filter((h) => h.depth === 2 || h.depth === 3);
+const tocItemsRaw = (headings || []).filter((h) => h.depth === 2 || h.depth === 3);
+const protectedMode = entry.data.protectedMode || "public";
+const isProtected = protectedMode !== "public";
+const accessHint = String(entry.data.accessHint || "").trim();
+const seriesSlug = String(entry.data.seriesSlug || "").trim();
+const seriesTitle = String(entry.data.seriesTitle || "").trim();
+const seriesPosts = seriesSlug
+	? allPosts
+			.filter((item) => String(item.data.seriesSlug || "").trim() === seriesSlug)
+			.sort((a, b) => Number(a.data.seriesOrder || 0) - Number(b.data.seriesOrder || 0))
+	: [];
+const seriesCurrentIdx = seriesPosts.findIndex((item) => item.slug === entry.slug);
+const tocItems = isProtected ? [] : tocItemsRaw;
 let h2Counter = 0;
 
 const jsonLd = {
@@ -113,12 +125,35 @@ const jsonLd = {
 						<span><BlogIcon name="font" /> 约 {remarkPluginFrontmatter?.words || 0} 字</span>
 						<span><BlogIcon name="clock" /> 阅读预计 {remarkPluginFrontmatter?.minutes || 1} 分钟</span>
 						<span><BlogIcon name="eye" /> <span id="postViewCount">-</span> 次阅读</span>
-						<div class="post-comfort-tools" id="postComfortFontTools" role="group" aria-label="正文字号调节">
+						<div class="post-comfort-tools" id="postComfortFontTools" role="group" aria-label="正文字号调节与阅读工具">
 							<span class="comfort-label">字号</span>
 							<button type="button" class="comfort-font-btn" data-action="set-reading-font" data-font-size="small" title="紧凑字号">A-</button>
 							<button type="button" class="comfort-font-btn is-active" data-action="set-reading-font" data-font-size="normal" title="默认舒适字号">A</button>
 							<button type="button" class="comfort-font-btn" data-action="set-reading-font" data-font-size="large" title="较大字号">A+</button>
 							<button type="button" class="comfort-font-btn" data-action="set-reading-font" data-font-size="xlarge" title="超大字号">A++</button>
+							<button
+								type="button"
+								class="comfort-font-btn comfort-tool-action"
+								id="postBookmarkBtn"
+								data-action="toggle-bookmark"
+								data-slug={entry.slug}
+								data-title={entry.data.title}
+								data-category={entry.data.category || ""}
+								title="收藏文章 / 稍后阅读"
+							>
+								<BlogIcon name="bookmark" />
+								<span>收藏</span>
+							</button>
+							<button
+								type="button"
+								class="comfort-font-btn comfort-tool-action"
+								id="postZenBtn"
+								data-action="toggle-zen-mode"
+								title="开启或退出专注阅读模式 (ESC)"
+							>
+								<BlogIcon name="maximize" />
+								<span>专注</span>
+							</button>
 						</div>
 					</div>
 
@@ -157,6 +192,58 @@ const jsonLd = {
 					</div>
 				</header>
 
+				<!-- 文章阅读前提醒 (API 实时驱动，零静态构建成本) -->
+				<div class="post-pre-read-banner tone-warning" id="postPreReadBanner" hidden>
+					<div class="pre-read-banner-head">
+						<span class="pre-read-badge" id="preReadBannerBadge"><BlogIcon name="warning" /> <span>阅读提示</span></span>
+						<strong class="pre-read-title" id="preReadBannerTitle"></strong>
+					</div>
+					<div class="pre-read-banner-body" id="preReadBannerBody"></div>
+				</div>
+
+				<div class="post-pre-read-overlay" id="postPreReadOverlay" role="dialog" aria-modal="true" aria-labelledby="preReadModalTitle" data-notice-enabled="0" hidden>
+					<div class="post-pre-read-modal tone-warning" id="postPreReadModalCard">
+						<div class="pre-read-modal-accent"></div>
+						<div class="pre-read-modal-header">
+							<span class="pre-read-badge" id="preReadModalBadge"><BlogIcon name="warning" /> <span>阅读前提醒</span></span>
+						</div>
+						<h2 class="pre-read-modal-title" id="preReadModalTitle">阅读前提醒</h2>
+						<div class="pre-read-modal-body" id="preReadModalBody"></div>
+						<div class="pre-read-modal-actions">
+							<a href="/" class="btn btn-ghost btn-sm"><BlogIcon name="arrow-left" /> <span>返回列表</span></a>
+							<button type="button" class="btn btn-primary btn-sm" id="preReadConfirmBtn" data-action="confirm-pre-read">
+								<BlogIcon name="check" /> <span>我已了解并继续阅读</span>
+							</button>
+						</div>
+					</div>
+				</div>
+
+				<!-- 专栏连载导航（构建时初渲染 + views API 实时补充新章节） -->
+				<section class="post-series-card not-prose" id="postSeriesNav" hidden={seriesPosts.length === 0}>
+					{seriesPosts.length > 0 && (
+						<>
+							<div class="post-series-head">
+								<div class="post-series-title-wrap">
+									<BlogIcon name="layers" />
+									<span>专栏连载：<strong>{seriesTitle || seriesSlug}</strong></span>
+									<span class="post-series-counter">共 {seriesPosts.length} 篇{seriesCurrentIdx >= 0 ? ` · 第 ${seriesCurrentIdx + 1} 篇` : ""}</span>
+								</div>
+								<button type="button" class="btn btn-ghost btn-xs" id="seriesListToggleBtn" data-action="toggle-series-list" aria-expanded="false">
+									<BlogIcon name="chevron-down" /> <span>展开目录</span>
+								</button>
+							</div>
+							<div class="post-series-list" id="postSeriesList" hidden>
+								{seriesPosts.map((sp, idx) => (
+									<a href={getPostUrlBySlug(sp.slug)} class:list={["post-series-item", { "is-current": sp.slug === entry.slug }]}>
+										<span class="series-item-idx">{idx + 1}</span>
+										<span class="series-item-title">{sp.data.title}</span>
+									</a>
+								))}
+							</div>
+						</>
+					)}
+				</section>
+
 				{(isOutdated || hasUpdatedDiff || history.length > 0) && (
 					<div class:list={["post-update-notice", { "is-outdated": isOutdated }]} id="postUpdateNotice">
 						<span class="post-update-notice-icon"><BlogIcon name="history" /></span>
@@ -176,10 +263,47 @@ const jsonLd = {
 					</div>
 				)}
 
-				<div class="prose-content prose max-w-none" id="articleProse">
-					<Markdown>
-						<Content />
-					</Markdown>
+				{isProtected && (
+					<section class="post-access-gate not-prose" id="postAccessGate" data-mode={protectedMode}>
+						<div class="post-access-gate-icon"><BlogIcon name="lock" /></div>
+						<h2 class="post-access-gate-title">
+							{protectedMode === "login" ? "本文仅限已登录账号阅读" : "本文已开启密码保护"}
+						</h2>
+						{accessHint && (
+							<p class="post-access-gate-hint"><BlogIcon name="info" /> <span>提示：{accessHint}</span></p>
+						)}
+						{protectedMode === "login" ? (
+							<>
+								<p class="post-access-gate-desc">请先登录统一账号后再阅读完整内容（在主站登录后刷新即可解锁）。</p>
+								<a
+									href={`https://blog.blym.top/sso/login.php?redirect=${encodeURIComponent(canonicalPostUrl)}`}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="btn btn-primary btn-sm"
+								>
+									<BlogIcon name="login" /> <span>前往主站登录解锁</span>
+								</a>
+							</>
+						) : (
+							<>
+								<form class="post-access-gate-form" id="postUnlockForm">
+									<input type="password" class="post-access-input" id="postUnlockPasswordInput" placeholder="请输入阅读访问密码..." required autocomplete="off" />
+									<button type="submit" class="btn btn-primary btn-sm" id="postUnlockSubmitBtn">
+										<BlogIcon name="lock-open" /> <span>验证并解锁</span>
+									</button>
+								</form>
+								<p class="post-access-gate-status" id="postUnlockStatus" role="status"></p>
+							</>
+						)}
+					</section>
+				)}
+
+				<div class="prose-content prose max-w-none" id="articleProse" hidden={isProtected}>
+					{!isProtected && (
+						<Markdown>
+							<Content />
+						</Markdown>
+					)}
 				</div>
 
 				<section
@@ -274,6 +398,30 @@ const jsonLd = {
 							本文由 <strong>白鹿原嚒</strong> 原创发布。本作品采用 署名-非商业性使用-相同方式共享 4.0 国际许可协议进行许可，转载请保留原文出处链接。
 						</div>
 					</div>
+
+					<!-- 文末创作者赞赏卡片 (由 API 动态水合) -->
+					<section class="post-sponsor-card not-prose" id="postSponsorCard" hidden>
+						<div class="post-sponsor-header">
+							<div class="post-sponsor-title-row">
+								<span class="post-sponsor-icon"><BlogIcon name="coffee" /></span>
+								<div>
+									<strong id="postSponsorTitle">请博主喝杯咖啡</strong>
+									<p id="postSponsorDesc"></p>
+								</div>
+							</div>
+							<button type="button" class="btn btn-primary btn-sm" id="postSponsorToggleBtn" data-action="toggle-sponsor" aria-expanded="false">
+								<BlogIcon name="heart" /> <span>赞赏支持</span>
+							</button>
+						</div>
+						<div class="post-sponsor-body" id="postSponsorBody" hidden>
+							<div class="post-sponsor-qrs" id="postSponsorQrs"></div>
+							<div class="post-sponsor-ext" id="postSponsorExt" hidden>
+								<a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" id="postSponsorExtLink">
+									<BlogIcon name="external-link" /> <span>前往创作者支持主页</span>
+								</a>
+							</div>
+						</div>
+					</section>
 
 					<div class="post-like-wrap">
 						<div

@@ -55,6 +55,19 @@
         }
     }
 
+    function escHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function escAttr(str) {
+        return escHtml(str);
+    }
+
     function safeHttpUrl(raw) {
         const val = String(raw || '').trim();
         if (!val) return '';
@@ -920,9 +933,11 @@
                 const data = await res.json();
                 if (!data || !data.success) return;
 
-                if (data.cross_origin_token) {
-                    crossOriginToken = data.cross_origin_token;
-                    tokenExpiresAt = Number(data.token_expires_at || (Math.floor(Date.now() / 1000) + 3500));
+                if (data.cross_origin_token && syncKey) {
+                    crossOriginTokenMap[syncKey] = {
+                        token: String(data.cross_origin_token),
+                        expiresAt: Number(data.token_expires_at || (Math.floor(Date.now() / 1000) + 3500))
+                    };
                 }
                 if (viewEl && typeof data.views === 'number') {
                     viewEl.textContent = data.views.toLocaleString();
@@ -936,13 +951,25 @@
                 if (data.has_liked) {
                     applyLikeButtonState(likeBtn, true);
                 }
+                if (Object.prototype.hasOwnProperty.call(data, 'pre_read_notice')) {
+                    applyMirrorPreReadNotice(data.pre_read_notice);
+                }
+                if (Object.prototype.hasOwnProperty.call(data, 'series')) {
+                    hydrateMirrorSeriesNav(data.series);
+                }
+                if (Object.prototype.hasOwnProperty.call(data, 'sponsor')) {
+                    hydrateMirrorSponsorCard(data.sponsor);
+                }
+                if (data.access && typeof data.access === 'object') {
+                    reconcileMirrorAccessState(data.access, syncKey);
+                }
             } catch (_) {}
         };
 
         const scheduleSync = () => {
             setTimeout(() => {
                 runSync();
-            }, 1000);
+            }, 180);
         };
 
         if (document.visibilityState === 'hidden') {
@@ -2182,6 +2209,10 @@
                 closeSearchModal();
                 closeLightbox();
                 closeUserPreferencesModal();
+                closeMirrorBookmarksModal();
+                if (document.body.classList.contains('is-zen-reading')) {
+                    toggleMirrorZenMode(false);
+                }
             }
         });
 
@@ -2189,6 +2220,12 @@
             const searchModal = document.getElementById('searchModal');
             if (searchModal && (e.target === searchModal || e.target.closest('#searchModalCloseBtn'))) {
                 closeSearchModal();
+                return;
+            }
+
+            const bmModal = document.getElementById('bookmarksModal');
+            if (bmModal && bmModal.classList.contains('active') && (e.target === bmModal || e.target.closest('[data-action="close-bookmarks"]'))) {
+                closeMirrorBookmarksModal();
                 return;
             }
 
@@ -2331,6 +2368,53 @@
                     if (sec) {
                         e.preventDefault();
                         sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    break;
+                }
+                case 'random-walk':
+                    triggerMirrorRandomWalk(actionEl);
+                    break;
+                case 'open-bookmarks':
+                    openMirrorBookmarksModal();
+                    break;
+                case 'close-bookmarks':
+                    closeMirrorBookmarksModal();
+                    break;
+                case 'clear-bookmarks':
+                    clearMirrorBookmarks();
+                    break;
+                case 'toggle-bookmark': {
+                    const slug = (actionEl.getAttribute('data-slug') || '').trim();
+                    const title = (actionEl.getAttribute('data-title') || '').trim();
+                    const category = (actionEl.getAttribute('data-category') || '').trim();
+                    if (slug) toggleMirrorBookmark({ slug, title, category });
+                    break;
+                }
+                case 'remove-bookmark': {
+                    const slug = (actionEl.getAttribute('data-slug') || '').trim();
+                    if (slug) toggleMirrorBookmark({ slug });
+                    break;
+                }
+                case 'toggle-zen-mode':
+                    toggleMirrorZenMode();
+                    break;
+                case 'toggle-series-list': {
+                    const list = document.getElementById('postSeriesList');
+                    if (list) {
+                        const willOpen = list.hidden;
+                        list.hidden = !willOpen;
+                        actionEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                        const sp = actionEl.querySelector('span:last-child');
+                        if (sp) sp.textContent = willOpen ? '收起目录' : '展开目录';
+                    }
+                    break;
+                }
+                case 'toggle-sponsor': {
+                    const body = document.getElementById('postSponsorBody');
+                    if (body) {
+                        const willOpen = body.hidden;
+                        body.hidden = !willOpen;
+                        actionEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
                     }
                     break;
                 }
@@ -2804,11 +2888,696 @@
         });
     }
 
+    // =========================================================================
+    // 静态镜像站：阅读前提醒 / 访问密码解锁 / 专栏连载 / 打赏 / 书签 / Zen / 断点续读
+    // =========================================================================
+    const MIRROR_BOOKMARKS_KEY = 'blym_blog_bookmarks';
+    const MIRROR_PROGRESS_KEY = 'blym_reading_progress';
+
+    function getPreReadAckKey(slug, version) {
+        return `blym_preread_${String(slug || 'post').replace(/[^a-zA-Z0-9_-]/g, '_')}_${String(version || 'v1').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+    }
+
+    function isMirrorPreReadAcknowledged(slug, policy, version) {
+        if (!slug || policy === 'always') return false;
+        const key = getPreReadAckKey(slug, version);
+        try {
+            if (policy === 'day_24h') {
+                const exp = Number(localStorage.getItem(key) || 0);
+                if (exp > Date.now()) return true;
+                localStorage.removeItem(key);
+                return false;
+            }
+            return sessionStorage.getItem(key) === '1';
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function markMirrorPreReadAcknowledged(slug, policy, version) {
+        if (!slug || policy === 'always') return;
+        const key = getPreReadAckKey(slug, version);
+        try {
+            if (policy === 'day_24h') {
+                localStorage.setItem(key, String(Date.now() + 86400 * 1000));
+            } else {
+                sessionStorage.setItem(key, '1');
+            }
+        } catch (_) {}
+    }
+
+    function ensureMirrorPreReadContainers() {
+        const card = document.querySelector('article.post-detail-card');
+        if (!card) return { banner: null, overlay: null };
+        let banner = document.getElementById('postPreReadBanner');
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'postPreReadBanner';
+            banner.className = 'post-pre-read-banner tone-warning';
+            banner.hidden = true;
+            banner.innerHTML = `
+                <div class="pre-read-banner-head">
+                    <span class="pre-read-badge" id="preReadBannerBadge">${svgHtml('warning')} <span>阅读提示</span></span>
+                    <strong class="pre-read-title" id="preReadBannerTitle"></strong>
+                </div>
+                <div class="pre-read-banner-body" id="preReadBannerBody"></div>
+            `;
+            const header = card.querySelector('.post-detail-header');
+            if (header) header.insertAdjacentElement('afterend', banner);
+            else card.prepend(banner);
+        }
+
+        let overlay = document.getElementById('postPreReadOverlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'postPreReadOverlay';
+            overlay.className = 'post-pre-read-overlay';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-labelledby', 'preReadModalTitle');
+            overlay.hidden = true;
+            overlay.innerHTML = `
+                <div class="post-pre-read-modal tone-warning" id="postPreReadModalCard">
+                    <div class="pre-read-modal-accent"></div>
+                    <div class="pre-read-modal-header">
+                        <span class="pre-read-badge" id="preReadModalBadge">${svgHtml('warning')} <span>阅读前提醒</span></span>
+                    </div>
+                    <h2 class="pre-read-modal-title" id="preReadModalTitle">阅读前提醒</h2>
+                    <div class="pre-read-modal-body" id="preReadModalBody"></div>
+                    <div class="pre-read-modal-actions">
+                        <a href="/" class="btn btn-ghost btn-sm">${svgHtml('arrow-left')} <span>返回列表</span></a>
+                        <button type="button" class="btn btn-primary btn-sm" id="preReadConfirmBtn" data-action="confirm-pre-read">
+                            ${svgHtml('check')} <span>我已了解并继续阅读</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+        return { banner, overlay };
+    }
+
+    function applyMirrorPreReadNotice(notice) {
+        const { slug } = getCurrentPostContext();
+        const { banner, overlay } = ensureMirrorPreReadContainers();
+        const proseEl = document.getElementById('articleProse');
+        const modalCard = document.getElementById('postPreReadModalCard');
+
+        if (!notice || !notice.display_mode) {
+            if (banner) banner.hidden = true;
+            if (overlay) {
+                overlay.hidden = true;
+                overlay.setAttribute('data-notice-enabled', '0');
+            }
+            if (proseEl) proseEl.classList.remove('is-pre-read-locked');
+            document.body.classList.remove('has-pre-read-modal');
+            return;
+        }
+
+        const mode = notice.display_mode === 'before_read_modal' ? 'before_read_modal' : 'top_banner';
+        const tone = ['info', 'warning', 'danger', 'emerald'].includes(notice.tone) ? notice.tone : 'warning';
+        const badgeText = notice.badge || '阅读提示';
+        const titleText = notice.title || '阅读前提醒';
+        const bodyHtml = notice.content_html || '';
+        const policy = ['always', 'session', 'day_24h'].includes(notice.remember_policy) ? notice.remember_policy : 'session';
+        const version = notice.version || 'v1';
+        const confirmText = notice.confirm_text || '我已了解并继续阅读';
+
+        if (mode === 'top_banner') {
+            if (overlay) overlay.hidden = true;
+            if (proseEl) proseEl.classList.remove('is-pre-read-locked');
+            document.body.classList.remove('has-pre-read-modal');
+            if (banner) {
+                banner.classList.remove('tone-info', 'tone-warning', 'tone-danger', 'tone-emerald');
+                banner.classList.add(`tone-${tone}`);
+                const bSpan = document.querySelector('#preReadBannerBadge span:last-child');
+                if (bSpan) bSpan.textContent = badgeText;
+                const tEl = document.getElementById('preReadBannerTitle');
+                const bodyEl = document.getElementById('preReadBannerBody');
+                if (tEl) tEl.textContent = titleText;
+                if (bodyEl) bodyEl.innerHTML = bodyHtml;
+                banner.hidden = false;
+            }
+            return;
+        }
+
+        if (banner) banner.hidden = true;
+        if (!overlay) return;
+        overlay.setAttribute('data-notice-enabled', '1');
+        overlay.setAttribute('data-display-mode', 'before_read_modal');
+        overlay.setAttribute('data-remember-policy', policy);
+        overlay.setAttribute('data-notice-version', version);
+        if (modalCard) {
+            modalCard.classList.remove('tone-info', 'tone-warning', 'tone-danger', 'tone-emerald');
+            modalCard.classList.add(`tone-${tone}`);
+        }
+        const mBadgeSpan = document.querySelector('#preReadModalBadge span:last-child');
+        if (mBadgeSpan) mBadgeSpan.textContent = badgeText;
+        const mTitle = document.getElementById('preReadModalTitle');
+        const mBody = document.getElementById('preReadModalBody');
+        const cBtn = document.getElementById('preReadConfirmBtn');
+        if (mTitle) mTitle.textContent = titleText;
+        if (mBody) mBody.innerHTML = bodyHtml;
+        if (cBtn) {
+            const cSpan = cBtn.querySelector('span:last-child');
+            if (cSpan) cSpan.textContent = confirmText;
+            if (cBtn.dataset.bound !== '1') {
+                cBtn.dataset.bound = '1';
+                cBtn.addEventListener('click', () => {
+                    const curPolicy = overlay.getAttribute('data-remember-policy') || 'session';
+                    const curVersion = overlay.getAttribute('data-notice-version') || 'v1';
+                    markMirrorPreReadAcknowledged(slug, curPolicy, curVersion);
+                    overlay.hidden = true;
+                    if (proseEl) proseEl.classList.remove('is-pre-read-locked');
+                    document.body.classList.remove('has-pre-read-modal');
+                });
+            }
+        }
+
+        if (isMirrorPreReadAcknowledged(slug, policy, version)) {
+            overlay.hidden = true;
+            if (proseEl) proseEl.classList.remove('is-pre-read-locked');
+            document.body.classList.remove('has-pre-read-modal');
+        } else {
+            overlay.hidden = false;
+            if (proseEl && !proseEl.hidden) proseEl.classList.add('is-pre-read-locked');
+            document.body.classList.add('has-pre-read-modal');
+        }
+    }
+
+    function initMirrorPreReadNotice() {
+        const overlay = document.getElementById('postPreReadOverlay');
+        if (!overlay) return;
+        const enabled = overlay.getAttribute('data-notice-enabled') === '1';
+        const mode = overlay.getAttribute('data-display-mode') || '';
+        const policy = overlay.getAttribute('data-remember-policy') || 'session';
+        const version = overlay.getAttribute('data-notice-version') || 'v1';
+        const { slug } = getCurrentPostContext();
+        const proseEl = document.getElementById('articleProse');
+
+        if (enabled && mode === 'before_read_modal') {
+            if (isMirrorPreReadAcknowledged(slug, policy, version)) {
+                overlay.hidden = true;
+                if (proseEl) proseEl.classList.remove('is-pre-read-locked');
+                document.body.classList.remove('has-pre-read-modal');
+            } else {
+                overlay.hidden = false;
+                if (proseEl && !proseEl.hidden) proseEl.classList.add('is-pre-read-locked');
+                document.body.classList.add('has-pre-read-modal');
+            }
+        }
+
+        const cBtn = document.getElementById('preReadConfirmBtn');
+        if (cBtn && cBtn.dataset.bound !== '1') {
+            cBtn.dataset.bound = '1';
+            cBtn.addEventListener('click', () => {
+                markMirrorPreReadAcknowledged(slug, policy, version);
+                overlay.hidden = true;
+                if (proseEl) proseEl.classList.remove('is-pre-read-locked');
+                document.body.classList.remove('has-pre-read-modal');
+            });
+        }
+    }
+
+    function hydrateMirrorSeriesNav(series) {
+        const card = document.querySelector('article.post-detail-card');
+        if (!card) return;
+        let box = document.getElementById('postSeriesNav');
+        if (!box) {
+            box = document.createElement('section');
+            box.id = 'postSeriesNav';
+            box.className = 'post-series-card not-prose';
+            box.hidden = true;
+            const prose = document.getElementById('articleProse');
+            if (prose) prose.insertAdjacentElement('beforebegin', box);
+            else card.appendChild(box);
+        }
+        if (!series || !Array.isArray(series.items) || !series.items.length) {
+            box.hidden = true;
+            return;
+        }
+        const curIdx = typeof series.current_index === 'number' && series.current_index >= 0
+            ? ` · 第 ${series.current_index + 1} 篇`
+            : '';
+        const listHtml = series.items.map((item, idx) => `
+            <a href="/posts/${encodeURIComponent(item.slug)}/" class="post-series-item ${item.is_current ? 'is-current' : ''}">
+                <span class="series-item-idx">${idx + 1}</span>
+                <span class="series-item-title">${escHtml(item.title || item.slug)}</span>
+            </a>
+        `).join('');
+        const prevList = document.getElementById('postSeriesList');
+        const wasOpen = prevList ? !prevList.hidden : false;
+        box.innerHTML = `
+            <div class="post-series-head">
+                <div class="post-series-title-wrap">
+                    ${svgHtml('layers')}
+                    <span>专栏连载：<strong>${escHtml(series.title || series.slug)}</strong></span>
+                    <span class="post-series-counter">共 ${Number(series.total || series.items.length)} 篇${curIdx}</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-xs" id="seriesListToggleBtn" data-action="toggle-series-list" aria-expanded="${wasOpen ? 'true' : 'false'}">
+                    ${svgHtml('chevron-down')} <span>${wasOpen ? '收起目录' : '展开目录'}</span>
+                </button>
+            </div>
+            <div class="post-series-list" id="postSeriesList" ${wasOpen ? '' : 'hidden'}>${listHtml}</div>
+        `;
+        box.hidden = false;
+    }
+
+    function hydrateMirrorSponsorCard(sponsor) {
+        const card = document.querySelector('article.post-detail-card');
+        if (!card) return;
+        let box = document.getElementById('postSponsorCard');
+        if (!box) {
+            box = document.createElement('section');
+            box.id = 'postSponsorCard';
+            box.className = 'post-sponsor-card not-prose';
+            box.hidden = true;
+            box.innerHTML = `
+                <div class="post-sponsor-header">
+                    <div class="post-sponsor-title-row">
+                        <span class="post-sponsor-icon">${svgHtml('coffee')}</span>
+                        <div>
+                            <strong id="postSponsorTitle">请博主喝杯咖啡</strong>
+                            <p id="postSponsorDesc"></p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="postSponsorToggleBtn" data-action="toggle-sponsor" aria-expanded="false">
+                        ${svgHtml('heart')} <span>赞赏支持</span>
+                    </button>
+                </div>
+                <div class="post-sponsor-body" id="postSponsorBody" hidden>
+                    <div class="post-sponsor-qrs" id="postSponsorQrs"></div>
+                    <div class="post-sponsor-ext" id="postSponsorExt" hidden>
+                        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" id="postSponsorExtLink">
+                            ${svgHtml('external-link')} <span>前往创作者支持主页</span>
+                        </a>
+                    </div>
+                </div>
+            `;
+            const endMatter = card.querySelector('.post-end-matter');
+            const likeWrap = endMatter ? endMatter.querySelector('.post-like-wrap') : null;
+            if (likeWrap) likeWrap.insertAdjacentElement('beforebegin', box);
+            else if (endMatter) endMatter.prepend(box);
+            else card.appendChild(box);
+        }
+        if (!sponsor || !sponsor.enabled) {
+            box.hidden = true;
+            return;
+        }
+        const tEl = document.getElementById('postSponsorTitle');
+        const dEl = document.getElementById('postSponsorDesc');
+        const qrsEl = document.getElementById('postSponsorQrs');
+        const extEl = document.getElementById('postSponsorExt');
+        const extLink = document.getElementById('postSponsorExtLink');
+        if (tEl && sponsor.title) tEl.textContent = sponsor.title;
+        if (dEl && sponsor.desc) dEl.textContent = sponsor.desc;
+        if (qrsEl) {
+            const parts = [];
+            const wx = safeHttpUrl(sponsor.qr_wechat);
+            const ali = safeHttpUrl(sponsor.qr_alipay);
+            if (wx) parts.push(`<figure class="sponsor-qr-item"><img src="${escAttr(wx)}" alt="微信赞赏码" width="160" height="160" loading="lazy"><figcaption>微信赞赏</figcaption></figure>`);
+            if (ali) parts.push(`<figure class="sponsor-qr-item"><img src="${escAttr(ali)}" alt="支付宝赞赏码" width="160" height="160" loading="lazy"><figcaption>支付宝打赏</figcaption></figure>`);
+            qrsEl.innerHTML = parts.join('');
+        }
+        if (extEl && extLink) {
+            const af = safeHttpUrl(sponsor.afdian_url);
+            if (af) {
+                extLink.setAttribute('href', af);
+                extEl.hidden = false;
+            } else {
+                extEl.hidden = true;
+            }
+        }
+        box.hidden = false;
+    }
+
+    function applyUnlockedContent(proseEl, gateEl, data) {
+        if (!proseEl || !data || !data.success) return;
+        proseEl.innerHTML = data.html || '';
+        proseEl.hidden = false;
+        if (gateEl) gateEl.hidden = true;
+
+        const card = document.querySelector('.toc-card');
+        if (card && Array.isArray(data.headings)) {
+            card.querySelector('.toc-empty-hint')?.remove();
+            let wrap = card.querySelector('.toc-nav-wrap');
+            if (!data.headings.length) {
+                wrap?.remove();
+                const p = document.createElement('p');
+                p.className = 'toc-empty-hint';
+                p.textContent = '本文暂无章节标题';
+                card.appendChild(p);
+            } else {
+                if (!wrap) {
+                    wrap = document.createElement('div');
+                    wrap.className = 'toc-nav-wrap';
+                    wrap.innerHTML = '<div class="toc-sliding-indicator" data-toc-indicator aria-hidden="true"></div><ul class="toc-nav-list"></ul>';
+                    card.appendChild(wrap);
+                }
+                const ul = wrap.querySelector('.toc-nav-list');
+                if (ul) {
+                    let h2 = 0;
+                    ul.innerHTML = data.headings.map((h) => {
+                        const d = Number(h.depth || 2);
+                        if (d === 2) h2++;
+                        const badge = d === 2 ? `<span class="toc-num-badge">${h2}</span>` : '<span class="toc-dot-marker" aria-hidden="true"></span>';
+                        return `<li><a href="#${escAttr(h.id)}" class="toc-link${d === 3 ? ' is-sub-heading' : ''}" data-toc-link>${badge}<span class="toc-link-text">${escHtml(h.text)}</span></a></li>`;
+                    }).join('');
+                }
+            }
+        }
+
+        const article = document.querySelector('article[data-post-slug]');
+        if (article) article.setAttribute('data-access-unlocked', '1');
+        initPostEnhancements();
+        initMirrorReadingProgress();
+    }
+
+    function reconcileMirrorAccessState(access, slug) {
+        const proseEl = document.getElementById('articleProse');
+        let gateEl = document.getElementById('postAccessGate');
+        if (!access || !proseEl) return;
+
+        if (!access.is_protected) {
+            return;
+        }
+        if (access.unlocked) {
+            if (gateEl && !gateEl.hidden && slug) {
+                fetch(`${getApiBase()}/api/post_unlock.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ slug })
+                })
+                    .then((r) => r.json())
+                    .then((data) => {
+                        if (data && data.success) applyUnlockedContent(proseEl, gateEl, data);
+                    })
+                    .catch(() => {});
+            }
+            return;
+        }
+
+        // 未解锁但文章受保护：确保静态页不会意外露出正文并渲染解锁表单
+        if (!proseEl.hidden) {
+            proseEl.hidden = true;
+            proseEl.innerHTML = '';
+        }
+        if (!gateEl) {
+            gateEl = document.createElement('section');
+            gateEl.id = 'postAccessGate';
+            gateEl.className = 'post-access-gate not-prose';
+            gateEl.setAttribute('data-mode', access.mode || 'password');
+            const hintHtml = access.hint
+                ? `<p class="post-access-gate-hint">${svgHtml('info')} <span>提示：${escHtml(access.hint)}</span></p>`
+                : '';
+            const actionHtml = access.mode === 'login'
+                ? `<p class="post-access-gate-desc">请先登录统一账号后再阅读完整内容（主站登录后刷新即可解锁）。</p><a href="${getApiBase()}/sso/login.php?redirect=${encodeURIComponent(window.location.href)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">${svgHtml('login')} <span>前往主站登录解锁</span></a>`
+                : `<form class="post-access-gate-form" id="postUnlockForm"><input type="password" class="post-access-input" id="postUnlockPasswordInput" placeholder="请输入阅读访问密码..." required autocomplete="off"><button type="submit" class="btn btn-primary btn-sm" id="postUnlockSubmitBtn">${svgHtml('lock-open')} <span>验证并解锁</span></button></form><p class="post-access-gate-status" id="postUnlockStatus" role="status"></p>`;
+            gateEl.innerHTML = `
+                <div class="post-access-gate-icon">${svgHtml('lock')}</div>
+                <h2 class="post-access-gate-title">${access.mode === 'login' ? '本文仅限已登录账号阅读' : '本文已开启密码保护'}</h2>
+                ${hintHtml}
+                ${actionHtml}
+            `;
+            proseEl.insertAdjacentElement('beforebegin', gateEl);
+        } else {
+            gateEl.hidden = false;
+        }
+        initMirrorProtectedPostGate();
+    }
+
+    function initMirrorProtectedPostGate() {
+        const form = document.getElementById('postUnlockForm');
+        const gate = document.getElementById('postAccessGate');
+        const proseEl = document.getElementById('articleProse');
+        const { slug } = getCurrentPostContext();
+        if (!form || !gate || !proseEl || !slug) return;
+        if (form.dataset.bound === '1') return;
+        form.dataset.bound = '1';
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('postUnlockPasswordInput');
+            const btn = document.getElementById('postUnlockSubmitBtn');
+            const statusEl = document.getElementById('postUnlockStatus');
+            const password = input ? input.value : '';
+            if (!password) return;
+
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `${svgHtml('spinner', 'icon-spin')} <span>验证中...</span>`;
+            }
+            if (statusEl) {
+                statusEl.textContent = '';
+                statusEl.className = 'post-access-gate-status';
+            }
+            try {
+                const res = await fetch(`${getApiBase()}/api/post_unlock.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ slug, password })
+                });
+                const data = await res.json();
+                if (data && data.success) {
+                    applyUnlockedContent(proseEl, gate, data);
+                    showToast('文章已解锁，欢迎阅读');
+                } else if (statusEl) {
+                    statusEl.textContent = (data && data.message) || '访问密码不正确';
+                    statusEl.className = 'post-access-gate-status is-error';
+                }
+            } catch (_) {
+                if (statusEl) {
+                    statusEl.textContent = '验证请求失败，请检查网络连接';
+                    statusEl.className = 'post-access-gate-status is-error';
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml || `${svgHtml('lock-open')} <span>验证并解锁</span>`;
+                }
+            }
+        });
+    }
+
+    function getMirrorBookmarks() {
+        try {
+            const arr = JSON.parse(localStorage.getItem(MIRROR_BOOKMARKS_KEY) || '[]');
+            return Array.isArray(arr) ? arr.filter((x) => x && x.slug) : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function setMirrorBookmarks(list) {
+        const clean = Array.isArray(list) ? list.slice(0, 200) : [];
+        try { localStorage.setItem(MIRROR_BOOKMARKS_KEY, JSON.stringify(clean)); } catch (_) {}
+        return clean;
+    }
+
+    function syncMirrorBookmarksUI() {
+        const list = getMirrorBookmarks();
+        const badge = document.getElementById('headerBookmarksBadge');
+        if (badge) {
+            if (list.length > 0) {
+                badge.textContent = list.length > 99 ? '99+' : String(list.length);
+                badge.hidden = false;
+            } else {
+                badge.hidden = true;
+            }
+        }
+        const postBtn = document.getElementById('postBookmarkBtn');
+        if (postBtn) {
+            const slug = (postBtn.getAttribute('data-slug') || '').trim();
+            const isBm = list.some((x) => x.slug === slug);
+            postBtn.classList.toggle('is-active', isBm);
+            postBtn.setAttribute('aria-pressed', isBm ? 'true' : 'false');
+            const label = postBtn.querySelector('span:last-child');
+            if (label) label.textContent = isBm ? '已收藏' : '收藏';
+        }
+    }
+
+    function renderMirrorBookmarksList() {
+        const container = document.getElementById('bookmarksModalList');
+        if (!container) return;
+        const list = getMirrorBookmarks();
+        if (!list.length) {
+            container.innerHTML = '<div class="bookmarks-empty-hint">暂无收藏文章，阅读时点击顶栏或文章标题旁的书签图标即可加入。</div>';
+            return;
+        }
+        container.innerHTML = list.map((item) => {
+            const href = `/posts/${encodeURIComponent(item.slug)}/`;
+            return `
+                <div class="bookmark-drawer-item">
+                    <a href="${escAttr(href)}" class="bookmark-drawer-link" data-action="close-bookmarks">
+                        <div class="bookmark-drawer-title">${escHtml(item.title || item.slug)}</div>
+                        <div class="bookmark-drawer-meta">
+                            <span class="bookmark-drawer-cat">${escHtml(item.category || '精选文章')}</span>
+                        </div>
+                    </a>
+                    <div class="bookmark-drawer-actions">
+                        <button type="button" class="btn-icon btn-xs" data-action="remove-bookmark" data-slug="${escAttr(item.slug)}" aria-label="移出收藏">${svgHtml('close')}</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function openMirrorBookmarksModal() {
+        const modal = document.getElementById('bookmarksModal');
+        if (!modal) return;
+        renderMirrorBookmarksList();
+        modal.classList.remove('closing');
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeMirrorBookmarksModal() {
+        const modal = document.getElementById('bookmarksModal');
+        if (!modal || !modal.classList.contains('active')) return;
+        modal.classList.add('closing');
+        setTimeout(() => {
+            modal.classList.remove('active', 'closing');
+            document.body.style.overflow = '';
+        }, 200);
+    }
+
+    function toggleMirrorBookmark(payload) {
+        const slug = String((payload && payload.slug) || '').trim();
+        if (!slug) return;
+        const list = getMirrorBookmarks();
+        const exists = list.some((x) => x.slug === slug);
+        const title = String((payload && payload.title) || document.querySelector('h1.post-detail-title')?.textContent || slug).trim();
+        const category = String((payload && payload.category) || '').trim();
+        const next = exists
+            ? list.filter((x) => x.slug !== slug)
+            : [{ slug, title, category, saved_at: Math.floor(Date.now() / 1000) }, ...list];
+        setMirrorBookmarks(next);
+        syncMirrorBookmarksUI();
+        renderMirrorBookmarksList();
+        showToast(exists ? '已移出稍后阅读收藏' : '已加入稍后阅读收藏');
+    }
+
+    function clearMirrorBookmarks() {
+        setMirrorBookmarks([]);
+        syncMirrorBookmarksUI();
+        renderMirrorBookmarksList();
+        showToast('已清空收藏列表');
+    }
+
+    function toggleMirrorZenMode(forceState) {
+        const next = typeof forceState === 'boolean'
+            ? forceState
+            : !document.body.classList.contains('is-zen-reading');
+        document.body.classList.toggle('is-zen-reading', next);
+        const bar = document.getElementById('zenFloatingBar');
+        if (bar) bar.hidden = !next;
+        const btn = document.getElementById('postZenBtn');
+        if (btn) {
+            btn.classList.toggle('is-active', next);
+            btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+            const sp = btn.querySelector('span:last-child');
+            if (sp) sp.textContent = next ? '退出专注' : '专注';
+        }
+    }
+
+    async function triggerMirrorRandomWalk(triggerEl) {
+        if (triggerEl && triggerEl.dataset.loading === '1') return;
+        if (triggerEl) triggerEl.dataset.loading = '1';
+        try {
+            const { slug } = getCurrentPostContext();
+            const res = await fetch(`${getApiBase()}/api/runtime.php?action=random_post&exclude=${encodeURIComponent(slug || '')}`);
+            const data = await res.json();
+            if (data && data.success && data.post && data.post.slug) {
+                window.location.href = `/posts/${encodeURIComponent(data.post.slug)}/`;
+                return;
+            }
+            showToast((data && data.message) || '暂无可漫步的公开文章');
+        } catch (_) {
+            showToast('随机漫步请求失败');
+        } finally {
+            if (triggerEl) triggerEl.dataset.loading = '0';
+        }
+    }
+
+    function initMirrorReadingProgress() {
+        const proseEl = document.getElementById('articleProse');
+        const { slug } = getCurrentPostContext();
+        document.getElementById('readingResumePill')?.remove();
+        if (!proseEl || proseEl.hidden || !slug) return;
+
+        try {
+            const map = JSON.parse(localStorage.getItem(MIRROR_PROGRESS_KEY) || '{}');
+            const saved = map && map[slug];
+            if (saved && Number(saved.percent) >= 8 && Number(saved.percent) <= 92 && window.scrollY < 160) {
+                const pill = document.createElement('div');
+                pill.id = 'readingResumePill';
+                pill.className = 'reading-resume-pill';
+                pill.innerHTML = `
+                    <button type="button" class="reading-resume-jump">
+                        ${svgHtml('bookmark-filled')}
+                        <span>上次阅读至 ${Number(saved.percent)}% · 点击继续</span>
+                    </button>
+                    <button type="button" class="reading-resume-close" aria-label="忽略">${svgHtml('close')}</button>
+                `;
+                document.body.appendChild(pill);
+                pill.querySelector('.reading-resume-jump')?.addEventListener('click', () => {
+                    if (saved.heading_id) {
+                        const target = document.getElementById(saved.heading_id);
+                        if (target) {
+                            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            pill.remove();
+                            return;
+                        }
+                    }
+                    const y = proseEl.getBoundingClientRect().top + window.scrollY + Math.max(0, proseEl.offsetHeight - window.innerHeight) * (Number(saved.percent) / 100);
+                    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+                    pill.remove();
+                });
+                pill.querySelector('.reading-resume-close')?.addEventListener('click', () => pill.remove());
+                setTimeout(() => pill.remove(), 12000);
+            }
+        } catch (_) {}
+
+        if (proseEl.dataset.progressBound === '1') return;
+        proseEl.dataset.progressBound = '1';
+
+        let raf = false;
+        let lastPct = -1;
+        window.addEventListener('scroll', () => {
+            if (raf) return;
+            raf = true;
+            requestAnimationFrame(() => {
+                raf = false;
+                if (proseEl.hidden || proseEl.classList.contains('is-pre-read-locked')) return;
+                const rect = proseEl.getBoundingClientRect();
+                const total = Math.max(1, proseEl.offsetHeight - window.innerHeight * 0.55);
+                const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, -rect.top + window.innerHeight * 0.25) / total) * 100)));
+                if (Math.abs(pct - lastPct) < 3 && pct !== 100) return;
+                lastPct = pct;
+                let headingId = '';
+                proseEl.querySelectorAll('h2[id], h3[id]').forEach((h) => {
+                    if (h.getBoundingClientRect().top <= 140) headingId = h.id;
+                });
+                try {
+                    const map = JSON.parse(localStorage.getItem(MIRROR_PROGRESS_KEY) || '{}');
+                    map[slug] = { percent: pct, heading_id: headingId, updated_at: Math.floor(Date.now() / 1000) };
+                    localStorage.setItem(MIRROR_PROGRESS_KEY, JSON.stringify(map));
+                } catch (_) {}
+            });
+        }, { passive: true });
+    }
+
     function bootMirrorBridge() {
         document.querySelectorAll('body > #sharePosterModal').forEach((m) => {
             if (!m.hidden) document.body.style.overflow = '';
             m.remove();
         });
+        if (!document.getElementById('postZenBtn') && document.body.classList.contains('is-zen-reading')) {
+            toggleMirrorZenMode(false);
+        }
         const guards = [
             initThemeWatcher,
             () => { if (window.Icon && typeof window.Icon.replace === 'function') window.Icon.replace(); },
@@ -2821,6 +3590,10 @@
             () => loadCalendarMonth(currentCalYear, currentCalMonth),
             initDiffBellNotification,
             initPostEnhancements,
+            initMirrorPreReadNotice,
+            initMirrorProtectedPostGate,
+            initMirrorReadingProgress,
+            syncMirrorBookmarksUI,
             syncLivePostStats,
             initPostReactions,
             initPostRevisionHistory,

@@ -61,6 +61,29 @@ const isAboutActive = pathNow.startsWith("/about");
 		</div>
 
 		<div class="nav-actions">
+			<button
+				type="button"
+				id="headerRandomWalkBtn"
+				class="btn-icon expand-animation"
+				data-action="random-walk"
+				title="随机漫步（跳转一篇公开文章）"
+				aria-label="随机漫步"
+			>
+				<BlogIcon name="shuffle" />
+			</button>
+
+			<button
+				type="button"
+				id="headerBookmarksBtn"
+				class="btn-icon expand-animation"
+				data-action="open-bookmarks"
+				title="我的收藏与稍后阅读"
+				aria-label="我的收藏"
+			>
+				<BlogIcon name="bookmark" />
+				<span id="headerBookmarksBadge" class="nav-badge-dot" hidden>0</span>
+			</button>
+
 			<a
 				href="/rss.xml"
 				target="_blank"

@@ -120,7 +120,7 @@ try {
 	<link rel="preconnect" href="https://cdn.blym.top" crossorigin />
 	<link rel="preconnect" href="https://font.sec.miui.com" crossorigin />
 
-	<script is:inline data-cfasync="false" src="/assets/js/theme-init.js?v=6.2"></script>
+	<script is:inline data-cfasync="false" src="/assets/js/theme-init.js?v=6.3"></script>
 
 	<link
 		id="blym-fonts-css"
@@ -168,8 +168,8 @@ try {
 			defer
 		></script>
 	)}
-	<script is:inline data-cfasync="false" src="/assets/js/sri-fallback.js?v=6.2" defer></script>
-	<script is:inline data-cfasync="false" src="/assets/js/static-widgets.js?v=6.2" defer></script>
+	<script is:inline data-cfasync="false" src="/assets/js/sri-fallback.js?v=6.3" defer></script>
+	<script is:inline data-cfasync="false" src="/assets/js/static-widgets.js?v=6.3" defer></script>
 
 	<slot name="head" />
 </head>
@@ -274,6 +274,35 @@ try {
 				<span>ESC 关闭</span>
 			</div>
 		</div>
+	</div>
+
+	<!-- 我的收藏与稍后阅读弹窗 -->
+	<div id="bookmarksModal" class="search-modal-backdrop" role="dialog" aria-modal="true" aria-label="我的收藏与稍后阅读">
+		<div class="search-modal-card bookmarks-modal-card">
+			<div class="search-input-header">
+				<span class="search-modal-lead-icon"><BlogIcon name="bookmark-filled" /></span>
+				<span class="bookmarks-modal-title">我的收藏与稍后阅读</span>
+				<button type="button" id="bookmarksClearBtn" class="btn btn-ghost btn-sm" data-action="clear-bookmarks" title="清空收藏列表">清空</button>
+				<button type="button" id="bookmarksModalCloseBtn" class="btn-icon btn-sm" data-action="close-bookmarks" aria-label="关闭收藏列表">
+					<BlogIcon name="close" />
+				</button>
+			</div>
+			<div class="search-modal-body bookmarks-modal-body" id="bookmarksModalList">
+				<div class="bookmarks-empty-hint">暂无收藏文章，阅读时点击顶栏或文章标题旁的书签图标即可加入。</div>
+			</div>
+			<div class="search-modal-footer">
+				<span id="bookmarksSyncHint">当前保存在本地浏览器中</span>
+				<span>ESC 关闭</span>
+			</div>
+		</div>
+	</div>
+
+	<!-- 专注阅读（Zen）模式悬浮退出胶囊 -->
+	<div id="zenFloatingBar" class="zen-floating-bar" hidden>
+		<button type="button" class="btn btn-primary btn-sm btn-pill" data-action="toggle-zen-mode" title="退出专注阅读模式 (ESC)">
+			<BlogIcon name="minimize" />
+			<span>退出专注阅读</span>
+		</button>
 	</div>
 
 	<Footer />
