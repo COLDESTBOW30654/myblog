@@ -1,11 +1,14 @@
 ---
 title: "2026-11-21 网站更新日志"
 published: 2026-11-21T22:00:00+08:00
-updated: 2026-11-21T22:00:00+08:00
+updated: 2026-12-08T14:51:27+08:00
 draft: false
 description: "白鹿原嚒个人主页全面视觉升级：引入液态毛玻璃与极客便当盒网格设计系统，重构每日音乐大播放器与逐行歌词同步，优化开屏加载与移动端适配。"
 image: ""
-tags: ["网站优化", "bug修复", "新增功能"]
+tags:
+  - "网站优化"
+  - "bug修复"
+  - "新增功能"
 category: "更新日志"
 categorySlug: "changelog"
 pinned: false

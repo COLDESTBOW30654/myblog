@@ -1,11 +1,14 @@
 ---
 title: "2026-10-11 网站更新日志"
 published: 2026-10-11T22:00:00+08:00
-updated: 2026-10-11T22:00:00+08:00
+updated: 2026-12-09T13:01:09+08:00
 draft: false
 description: "回顾 2026 年 8 月至 10 月全站生态扩展：上线趣味测试与每日内容站点、火花助手官网及全站安全统计体系，并完成二级域名分发系统重构与 OAuth2 单点登录接入。"
 image: ""
-tags: ["网站优化", "bug修复", "新增功能"]
+tags:
+  - "网站优化"
+  - "bug修复"
+  - "新增功能"
 category: "更新日志"
 categorySlug: "changelog"
 pinned: false

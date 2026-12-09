@@ -1,7 +1,7 @@
 {
   "version": "6.1",
   "blog_base_url": "https://blog.blym.top",
-  "generated_at": "2026-12-08T13:57:30+08:00",
+  "generated_at": "2026-12-09T13:18:54+08:00",
   "assets": {
     "fonts_css": {
       "path": "/assets/css/fonts.css",
@@ -53,9 +53,9 @@
       "url": "https://blog.blym.top/assets/js/mirror-bridge.js?v=6.1",
       "fallback_url": "/assets/js/mirror-bridge.js?v=6.1",
       "type": "script",
-      "integrity": "sha384-HZtHKznIJWXQySl0kARCOYLLL0RpAQaHJf5F47qMWJMwn2g4NvCJu7CTwLKVA/BZ",
-      "sha256": "sha256-UCzNSikdWwNZH8OgoGvifD+Kc2ls6vZ35GpAin0aXZA=",
-      "bytes": 129661
+      "integrity": "sha384-KEOjxRfJg48JOaawfYafmy7nj/R1R0cA0Jn6fr4ArGsPv9cx7ZiEsBpo+c13qF31",
+      "sha256": "sha256-TQ+W4jOehKIPYXQcJ3MefMv7wLQz2XTrI5TWYcBWgvM=",
+      "bytes": 129849
     },
     "music_js": {
       "path": "/assets/js/music-player.js",

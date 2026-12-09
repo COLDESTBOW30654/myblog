@@ -1,11 +1,14 @@
 ---
 title: "2026-12-08 网站更新日志"
 published: 2026-12-08T15:00:00+08:00
-updated: 2026-12-08T15:00:00+08:00
+updated: 2026-12-09T13:00:48+08:00
 draft: false
 description: "修复静态博客镜像因跨域资源校验与内容安全策略导致的样式异常，补齐 8 至 11 月历史更新日志归档，并完成用户中心、博客与 API 站点系统性安全加固。"
 image: ""
-tags: ["网站优化", "bug修复", "新增功能"]
+tags:
+  - "网站优化"
+  - "bug修复"
+  - "新增功能"
 category: "更新日志"
 categorySlug: "changelog"
 pinned: false

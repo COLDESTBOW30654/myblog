@@ -1,11 +1,14 @@
 ---
 title: "2026-11-26 网站更新日志"
 published: 2026-11-26T22:00:00+08:00
-updated: 2026-11-26T22:00:00+08:00
+updated: 2026-12-08T14:51:27+08:00
 draft: false
 description: "自托管 Node.js 音乐解析服务上线，打通网易云、QQ 音乐与哔哩哔哩多源播放并支持后台扫码维稳；同步修复天气卡片图标与定位展示异常。"
 image: ""
-tags: ["网站优化", "bug修复", "新增功能"]
+tags:
+  - "网站优化"
+  - "bug修复"
+  - "新增功能"
 category: "更新日志"
 categorySlug: "changelog"
 pinned: false
