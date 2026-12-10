@@ -2419,6 +2419,14 @@ a.stat-item-box:hover {
     transform: translateX(-50%) translateY(0);
 }
 
+@media (max-width: 768px) {
+    .toast-msg {
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        max-width: calc(100vw - 24px);
+        text-align: center;
+    }
+}
+
 /* SSO 登录按钮与用户悬浮菜单 (Astro Misthaven 风格) */
 .btn-sso-login {
     display: inline-flex;
@@ -7249,6 +7257,10 @@ html[data-reading-font="xlarge"] #articleProse { font-size: 1.25rem; }
     .comfort-font-btn {
         min-height: 36px;
         padding: 4px 9px;
+    }
+
+    .post-comfort-tools .comfort-divider {
+        display: none;
     }
 
     .related-posts-grid {
