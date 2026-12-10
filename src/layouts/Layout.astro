@@ -2,12 +2,13 @@
 import "../styles/mirror-extra.css";
 import siteMeta from "../data/site-meta.json";
 import sriManifest from "../data/sri-manifest.json";
-import { getTagList } from "../utils/content-utils";
+import { getCategoryList, getSortedPostsList, getTagList } from "../utils/content-utils";
 import Dock from "../components/Dock.astro";
 import Footer from "../components/Footer.astro";
 import MusicPlayer from "../components/MusicPlayer.astro";
 import Navbar from "../components/Navbar.astro";
 import BlogIcon from "../components/misc/BlogIcon.astro";
+import SideBar from "../components/widget/SideBar.astro";
 
 interface Props {
 	title?: string;
@@ -15,6 +16,7 @@ interface Props {
 	description?: string;
 	lang?: string;
 	setOGTypeArticle?: boolean;
+	hasInlineSidebar?: boolean;
 }
 
 const {
@@ -22,6 +24,7 @@ const {
 	description,
 	lang: rawLang,
 	setOGTypeArticle = false,
+	hasInlineSidebar = false,
 } = Astro.props;
 const lang = (rawLang || "zh-CN").trim();
 
@@ -73,10 +76,21 @@ const cspPolicy = [
 	"form-action 'self' https://blog.blym.top",
 ].join("; ");
 
-let hotTags: Array<{ name: string; count: number }> = [];
+let allTagsSorted: Array<{ name: string; count: number }> = [];
+let totalPostsCount = 0;
+let totalCatsCount = 0;
 try {
-	hotTags = (await getTagList()).sort((a, b) => b.count - a.count).slice(0, 8);
+	const [allP, allC, allT] = await Promise.all([
+		getSortedPostsList(),
+		getCategoryList(),
+		getTagList(),
+	]);
+	totalPostsCount = allP.length;
+	totalCatsCount = allC.length;
+	allTagsSorted = [...allT].sort((a, b) => b.count - a.count);
 } catch (_) {}
+const hotTags = allTagsSorted.slice(0, 8);
+const drawerHotTags = allTagsSorted.slice(0, 16);
 ---
 <!DOCTYPE html>
 <!-- 请认真贯彻执行《中华人民共和国网络安全法》，禁止传播违法违规与侵害他人权益内容 -->
@@ -120,7 +134,7 @@ try {
 	<link rel="preconnect" href="https://cdn.blym.top" crossorigin />
 	<link rel="preconnect" href="https://font.sec.miui.com" crossorigin />
 
-	<script is:inline data-cfasync="false" src="/assets/js/theme-init.js?v=6.7"></script>
+	<script is:inline data-cfasync="false" src="/assets/js/theme-init.js?v=6.8"></script>
 
 	<link
 		id="blym-fonts-css"
@@ -168,8 +182,8 @@ try {
 			defer
 		></script>
 	)}
-	<script is:inline data-cfasync="false" src="/assets/js/sri-fallback.js?v=6.7" defer></script>
-	<script is:inline data-cfasync="false" src="/assets/js/static-widgets.js?v=6.7" defer></script>
+	<script is:inline data-cfasync="false" src="/assets/js/sri-fallback.js?v=6.8" defer></script>
+	<script is:inline data-cfasync="false" src="/assets/js/static-widgets.js?v=6.8" defer></script>
 
 	<slot name="head" />
 </head>
@@ -186,28 +200,234 @@ try {
 
 	<MusicPlayer />
 
-	<!-- 右下角 NewPostNotification Diff 变更通知铃铛 -->
-	<div id="newPostNotification" class="new-post-notification" hidden>
-		<div id="diffPanel" class="diff-panel" role="dialog" aria-label="近期更新与修订动态">
-			<div class="diff-panel-header">
-				<span class="diff-panel-title-wrap"><BlogIcon name="history" /> <span>近期文章动态</span></span>
-				<div class="diff-panel-header-actions">
-					<button type="button" class="diff-mark-read-btn" id="diffMarkAllReadBtn" title="将全部近期更新标记为已读" aria-label="一键已读">
-						<BlogIcon name="check" />
-						<span>一键已读</span>
-					</button>
-					<button type="button" class="btn-icon btn-xs" id="diffPanelCloseBtn" aria-label="关闭通知面板">
-						<BlogIcon name="close" />
-					</button>
-				</div>
-			</div>
-			<div id="diffPanelList" class="diff-panel-list"></div>
+	<!-- 侧边功能 / 信息板块通用半透明遮罩 -->
+	<div id="sideDrawerBackdrop" class="side-drawer-backdrop" hidden aria-hidden="true"></div>
+
+	{!hasInlineSidebar && (
+		<div class="left-func-drawer-host" data-drawer-only="1">
+			<SideBar inlineDesktop={false} />
 		</div>
-		<button type="button" id="diffBellBtn" class="diff-bell-btn" title="查看最近文章发布与修订记录" aria-label="近期更新通知">
-			<BlogIcon name="bell" />
+	)}
+
+	<!-- 左下「功能板块」复合微胶囊 (个人 / 音乐 / 天气 / 日历) -->
+	<div class="wing-capsule wing-capsule-left" id="leftFuncCapsule" role="region" aria-label="左侧功能板块入口">
+		<button
+			type="button"
+			class="wing-capsule-quick"
+			id="leftMusicQuickBtn"
+			data-action="open-left-drawer"
+			data-left-tab="music"
+			aria-label="打开音乐播放器板块"
+			title="今日音乐与一起听"
+		>
+			<span class="wing-pulse-dot" id="leftMusicPulseDot" aria-hidden="true"></span>
+			<span class="wing-capsule-icon"><BlogIcon name="music" /></span>
+		</button>
+		<button
+			type="button"
+			class="wing-capsule-main"
+			id="leftFuncDrawerTrigger"
+			data-action="open-left-drawer"
+			aria-expanded="false"
+			aria-controls="leftFuncDrawer"
+			aria-label="展开左侧功能板块（个人、音乐、天气、日历）"
+		>
+			<span class="wing-capsule-label">功能板块</span>
+			<span class="wing-capsule-sub" id="leftCapsuleMeta">个人 · 天气 · 日历</span>
+		</button>
+	</div>
+
+	<!-- 右下「信息板块」复合微胶囊 (近期动态 / 数据标签 / 目录) -->
+	<div class="wing-capsule wing-capsule-right" id="rightInfoCapsule" role="region" aria-label="右侧信息板块入口">
+		<button
+			type="button"
+			class="wing-capsule-main"
+			id="rightInfoDrawerTrigger"
+			data-action="open-right-drawer"
+			aria-expanded="false"
+			aria-controls="rightInfoDrawer"
+			aria-label="展开右侧信息板块（近期动态、数据标签、目录）"
+		>
+			<span class="wing-capsule-icon"><BlogIcon name="bell" /></span>
+			<span class="wing-capsule-label">信息板块</span>
 			<span id="diffBellBadge" class="diff-bell-badge" hidden>0</span>
 		</button>
 	</div>
+
+	<!-- 右侧滑出「信息板块」抽屉 (#rightInfoDrawer: 动态 | 数据标签 | 目录) -->
+	<aside class="right-info-drawer" id="rightInfoDrawer" data-active-tab="updates" hidden aria-label="右侧信息板块">
+		<div class="drawer-head right-drawer-head">
+			<div class="drawer-head-title">
+				<BlogIcon name="bell" />
+				<span>信息板块</span>
+			</div>
+			<button
+				type="button"
+				class="btn-icon btn-xs drawer-close-btn"
+				id="rightDrawerCloseBtn"
+				data-action="close-side-drawers"
+				aria-label="关闭右侧信息板块"
+			>
+				<BlogIcon name="close" />
+			</button>
+		</div>
+
+		<div class="drawer-tablist right-drawer-tablist" role="tablist" aria-label="右侧信息板块分页">
+			<button
+				type="button"
+				class="drawer-tab"
+				id="rightTabBtnUpdates"
+				role="tab"
+				aria-selected="true"
+				data-right-tab-btn="updates"
+			>
+				<BlogIcon name="history" />
+				<span>动态</span>
+			</button>
+			<button
+				type="button"
+				class="drawer-tab"
+				id="rightTabBtnStats"
+				role="tab"
+				aria-selected="false"
+				tabindex="-1"
+				data-right-tab-btn="stats"
+			>
+				<BlogIcon name="chart-pie" />
+				<span>数据标签</span>
+			</button>
+			<button
+				type="button"
+				class="drawer-tab"
+				id="rightTabBtnToc"
+				role="tab"
+				aria-selected="false"
+				tabindex="-1"
+				data-right-tab-btn="toc"
+				hidden
+			>
+				<BlogIcon name="list" />
+				<span>目录</span>
+			</button>
+		</div>
+
+		<div class="drawer-scroll-body">
+			<div
+				class="drawer-tab-panel"
+				id="rightTabPanelUpdates"
+				role="tabpanel"
+				aria-labelledby="rightTabBtnUpdates"
+				data-right-panel="updates"
+			>
+				<section class="side-card right-updates-card" id="newPostNotification">
+					<div class="side-card-header">
+						<h3 class="side-card-title">
+							<BlogIcon name="history" />
+							<span>近期文章动态</span>
+						</h3>
+						<button type="button" class="diff-mark-read-btn" id="diffMarkAllReadBtn" title="将全部近期更新标记为已读" aria-label="一键已读">
+							<BlogIcon name="check" />
+							<span>一键已读</span>
+						</button>
+					</div>
+					<div id="diffPanel" class="diff-panel-inline">
+						<div id="diffPanelList" class="diff-panel-list">
+							<p class="drawer-empty-hint">暂无近期文章更新记录</p>
+						</div>
+					</div>
+				</section>
+			</div>
+
+			<div
+				class="drawer-tab-panel"
+				id="rightTabPanelStats"
+				role="tabpanel"
+				aria-labelledby="rightTabBtnStats"
+				data-right-panel="stats"
+				hidden
+			>
+				<section class="side-card" id="rightStatsCard">
+					<div class="side-card-header">
+						<h3 class="side-card-title">
+							<BlogIcon name="chart-pie" />
+							<span>博客统计</span>
+						</h3>
+					</div>
+					<div class="site-stats-grid">
+						<a href="/archive" class="stat-item-box">
+							<div class="stat-item-icon"><BlogIcon name="file-text" /></div>
+							<div class="stat-item-meta">
+								<div class="stat-item-val">{totalPostsCount}</div>
+								<div class="stat-item-label">已发文章</div>
+							</div>
+						</a>
+						<a href="/categories" class="stat-item-box">
+							<div class="stat-item-icon"><BlogIcon name="folder-open" /></div>
+							<div class="stat-item-meta">
+								<div class="stat-item-val">{totalCatsCount}</div>
+								<div class="stat-item-label">主题分类</div>
+							</div>
+						</a>
+						<a href="/tags" class="stat-item-box">
+							<div class="stat-item-icon"><BlogIcon name="tags" /></div>
+							<div class="stat-item-meta">
+								<div class="stat-item-val">{allTagsSorted.length}</div>
+								<div class="stat-item-label">聚合标签</div>
+							</div>
+						</a>
+						<a href="/gallery" class="stat-item-box">
+							<div class="stat-item-icon"><BlogIcon name="image" /></div>
+							<div class="stat-item-meta">
+								<div class="stat-item-val">图库</div>
+								<div class="stat-item-label">光影专栏</div>
+							</div>
+						</a>
+					</div>
+				</section>
+
+				{drawerHotTags.length > 0 && (
+					<section class="side-card" id="rightTagsCard">
+						<div class="side-card-header">
+							<h3 class="side-card-title">
+								<BlogIcon name="fire" />
+								<span>热门标签</span>
+							</h3>
+							<a href="/tags" class="side-card-more">全部 <BlogIcon name="chevron-right" /></a>
+						</div>
+						<div class="popular-tags-list">
+							{drawerHotTags.map((tag) => (
+								<a href={`/search?tag=${encodeURIComponent(tag.name)}`} class="tag-pill-link">
+									#{tag.name}
+									<span class="tag-pill-count">{tag.count}</span>
+								</a>
+							))}
+						</div>
+					</section>
+				)}
+			</div>
+
+			<div
+				class="drawer-tab-panel"
+				id="rightTabPanelToc"
+				role="tabpanel"
+				aria-labelledby="rightTabBtnToc"
+				data-right-panel="toc"
+				hidden
+			>
+				<section class="side-card" id="rightTocCard">
+					<div class="side-card-header">
+						<h3 class="side-card-title">
+							<BlogIcon name="list" />
+							<span>文章目录</span>
+						</h3>
+					</div>
+					<div id="rightDrawerTocBody" class="right-drawer-toc-body">
+						<p class="drawer-empty-hint">本文暂无章节目录</p>
+					</div>
+				</section>
+			</div>
+		</div>
+	</aside>
 
 	<!-- 右下角浮动返回顶部 + 进度环 -->
 	<div class="floating-actions" id="floatingActions">

@@ -7,7 +7,12 @@ import SideBar from "../components/widget/SideBar.astro";
 import { PAGE_SIZE } from "../constants/constants";
 import siteMeta from "../data/site-meta.json";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
-import { getCategoryList, getHomeSortedPosts, getSortedPostsList } from "../utils/content-utils";
+import {
+	getCategoryList,
+	getHomeSortedPosts,
+	getSortedPostsList,
+	getTagList,
+} from "../utils/content-utils";
 
 export const getStaticPaths = (async ({ paginate }) => {
 	const allHomePosts = await getHomeSortedPosts();
@@ -15,10 +20,12 @@ export const getStaticPaths = (async ({ paginate }) => {
 }) satisfies GetStaticPaths;
 
 const { page } = Astro.props;
-const [categories, allPostsList] = await Promise.all([
+const [categories, allPostsList, tagsList] = await Promise.all([
 	getCategoryList(),
 	getSortedPostsList(),
+	getTagList(),
 ]);
+const topHotTags = [...tagsList].sort((a, b) => b.count - a.count).slice(0, 8);
 
 const rawAuthor = String(siteMeta.site_author || "").trim();
 const siteAuthor = !rawAuthor || /blym/i.test(rawAuthor) ? "白鹿原嚒" : rawAuthor;
@@ -30,7 +37,7 @@ const mobileAvatar = /^https?:\/\//i.test(rawAvatar)
 	? rawAvatar
 	: "https://q.qlogo.cn/headimg_dl?dst_uin=2724008496&spec=640&img_type=jpg";
 ---
-<MainGridLayout>
+<MainGridLayout hasInlineSidebar={true}>
 	<!-- 1. Hero Section -->
 	<section class="hero-section onload-animation" id="hero-banner">
 		<div class="hero-content">
@@ -45,27 +52,35 @@ const mobileAvatar = /^https?:\/\//i.test(rawAvatar)
 		</div>
 	</section>
 
-	<!-- 1.5 移动端紧凑博主简介条 -->
+	<!-- 1.5 移动端紧凑博主简介条 (点击拉起左侧「个人」功能板块) -->
 	<section class="mobile-profile-strip onload-animation" aria-label="博主简介">
-		<a href="/about" class="mobile-profile-avatar-link">
-			<img
-				src={mobileAvatar}
-				alt={siteAuthor}
-				class="mobile-profile-avatar"
-				width="46"
-				height="46"
-				loading="lazy"
-			/>
-			<span class="profile-status-dot" aria-hidden="true"></span>
-		</a>
-		<div class="mobile-profile-info">
-			<div class="mobile-profile-top">
-				<span class="mobile-profile-name">{siteAuthor}</span>
-				<span class="mobile-profile-count">{allPostsList.length} 篇文章</span>
-			</div>
-			<p class="mobile-profile-bio">{mobileBio}</p>
-		</div>
-		<a href="/about" class="mobile-profile-more" aria-label="关于博主与友链">
+		<button
+			type="button"
+			class="mobile-profile-main-trigger"
+			data-action="open-left-drawer"
+			data-left-tab="profile"
+			aria-label="查看个人信息、一言与线路"
+		>
+			<span class="mobile-profile-avatar-link">
+				<img
+					src={mobileAvatar}
+					alt={siteAuthor}
+					class="mobile-profile-avatar"
+					width="46"
+					height="46"
+					loading="lazy"
+				/>
+				<span class="profile-status-dot" aria-hidden="true"></span>
+			</span>
+			<span class="mobile-profile-info">
+				<span class="mobile-profile-top">
+					<span class="mobile-profile-name">{siteAuthor}</span>
+					<span class="mobile-profile-count">{allPostsList.length} 篇文章</span>
+				</span>
+				<span class="mobile-profile-bio">{mobileBio}</span>
+			</span>
+		</button>
+		<a href="/about" class="mobile-profile-more" title="关于博主与友链" aria-label="关于博主与友链">
 			<BlogIcon name="chevron-right" />
 		</a>
 	</section>
@@ -84,9 +99,44 @@ const mobileAvatar = /^https?:\/\//i.test(rawAvatar)
 		</nav>
 	)}
 
-	<!-- 3. 主体双栏布局 -->
-	<div class="main-content-layout">
+	<!-- 3. 主体双栏布局 (左功能侧栏 + 右文章信息流) -->
+	<div class="main-content-layout main-content-layout--left-func">
+		<div class="sidebar-wrapper" aria-label="左侧功能板块">
+			<SideBar inlineDesktop={true} />
+		</div>
+
 		<div class="post-stream-container">
+			<div class="right-info-overview-strip onload-animation" aria-label="站点数据与热门标签概览">
+				<div class="right-info-kpis">
+					<a href="/archive" class="right-kpi-pill">
+						<BlogIcon name="file-text" /><span>{allPostsList.length} 篇</span>
+					</a>
+					<a href="/categories" class="right-kpi-pill">
+						<BlogIcon name="folder-open" /><span>{categories.length} 专栏</span>
+					</a>
+					<a href="/tags" class="right-kpi-pill">
+						<BlogIcon name="tags" /><span>{tagsList.length} 标签</span>
+					</a>
+					<button
+						type="button"
+						class="right-kpi-pill right-kpi-more-btn"
+						data-action="open-right-drawer"
+						data-right-tab="stats"
+						title="展开右侧信息板块（动态 / 数据标签）"
+					>
+						<BlogIcon name="chart-pie" />
+						<span>完整信息板块</span>
+					</button>
+				</div>
+				{topHotTags.length > 0 && (
+					<div class="right-info-hot-tags">
+						{topHotTags.map((ht) => (
+							<a href={`/search?tag=${encodeURIComponent(ht.name)}`} class="right-hot-tag-chip">#{ht.name}</a>
+						))}
+					</div>
+				)}
+			</div>
+
 			<div class="stream-toolbar">
 				<div class="stream-toolbar-left">
 					<span class="stream-heading-label">最新文章动态</span>
@@ -105,7 +155,5 @@ const mobileAvatar = /^https?:\/\//i.test(rawAvatar)
 			<PostPage page={page} />
 			<Pagination page={page} class="onload-animation" />
 		</div>
-
-		<SideBar />
 	</div>
 </MainGridLayout>

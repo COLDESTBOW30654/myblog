@@ -1,12 +1,12 @@
 {
-  "version": "6.7",
+  "version": "6.8",
   "blog_base_url": "https://blog.blym.top",
-  "generated_at": "2026-12-10 13:28:21",
+  "generated_at": "2026-12-10 14:00:00",
   "assets": {
     "fonts_css": {
       "path": "/assets/css/fonts.css",
-      "url": "https://blog.blym.top/assets/css/fonts.css?v=6.7",
-      "fallback_url": "/assets/css/fonts.css?v=6.7",
+      "url": "https://blog.blym.top/assets/css/fonts.css?v=6.8",
+      "fallback_url": "/assets/css/fonts.css?v=6.8",
       "type": "style",
       "integrity": "sha384-oi3uCEVEJ+1yhopulAS8reGDckYYE/trClUfoWtMzBdlLB1l+mBQkO6Pc3RQX3Sl",
       "sha256": "sha256-dU+zMXIhA92DITJ0w8R9G4tWWgjJFvwPmkBeIJPkrEM=",
@@ -14,17 +14,17 @@
     },
     "theme_css": {
       "path": "/assets/css/theme-misthaven.css",
-      "url": "https://blog.blym.top/assets/css/theme-misthaven.css?v=6.7",
-      "fallback_url": "/assets/css/theme-misthaven.css?v=6.7",
+      "url": "https://blog.blym.top/assets/css/theme-misthaven.css?v=6.8",
+      "fallback_url": "/assets/css/theme-misthaven.css?v=6.8",
       "type": "style",
-      "integrity": "sha384-4KCnN2C3j7vQE7KJGQX7to0v1MkupMOFu5qxiJZ8hJZeeNFl8rwXr0d4VZfxGKeN",
-      "sha256": "sha256-zSGx8/cOEJOiqEZXdF16XV9mTfUKxzvLdZEyfr3x5EY=",
-      "bytes": 177257
+      "integrity": "sha384-I1lpz3/4sGFabXmJJmBfwLL+MX3k/0diMXUFCINSzttTMl6XIx7ZCwtiBfaza1JU",
+      "sha256": "sha256-vnPjgjsqs72S4KIHMs8M7yX0Z1vG1/uzkuyJxg4Sgg4=",
+      "bytes": 189741
     },
     "motion_css": {
       "path": "/assets/css/motion-fuwari.css",
-      "url": "https://blog.blym.top/assets/css/motion-fuwari.css?v=6.7",
-      "fallback_url": "/assets/css/motion-fuwari.css?v=6.7",
+      "url": "https://blog.blym.top/assets/css/motion-fuwari.css?v=6.8",
+      "fallback_url": "/assets/css/motion-fuwari.css?v=6.8",
       "type": "style",
       "integrity": "sha384-Ba5vgfGdU6ou3B4uoKxG9gRm84Lh10it2VfXGsPhpwYkPVgoVpXzI+4SibRIZhRY",
       "sha256": "sha256-XZr1YUZS+hdCcV0uj+CMLYzHs8IusUsqlyXy/OwHgTE=",
@@ -32,17 +32,17 @@
     },
     "music_css": {
       "path": "/assets/css/music-player.css",
-      "url": "https://blog.blym.top/assets/css/music-player.css?v=6.7",
-      "fallback_url": "/assets/css/music-player.css?v=6.7",
+      "url": "https://blog.blym.top/assets/css/music-player.css?v=6.8",
+      "fallback_url": "/assets/css/music-player.css?v=6.8",
       "type": "style",
-      "integrity": "sha384-4sAGKm36Z/A0zsHb3P7vLPgDa5CVlj75NYNWnZBaMTTZvVoJnOVPt86Suu+stbcr",
-      "sha256": "sha256-9l9PwAbwo4CNbTWfbx2agQhbrwLXPiepQ606vlLkGug=",
-      "bytes": 14993
+      "integrity": "sha384-2e9oszsDTaMLCnUXegZFhN4JZrdvL9zlETew/eBG9oTTqj5yUEfyeGaZeJdqkr/x",
+      "sha256": "sha256-p6nNM6hYsOAjWMkzFgcGwmA6nFA3aTi/rDM3/gulvNs=",
+      "bytes": 15300
     },
     "icons_js": {
       "path": "/assets/js/icons.js",
-      "url": "https://blog.blym.top/assets/js/icons.js?v=6.7",
-      "fallback_url": "/assets/js/icons.js?v=6.7",
+      "url": "https://blog.blym.top/assets/js/icons.js?v=6.8",
+      "fallback_url": "/assets/js/icons.js?v=6.8",
       "type": "script",
       "integrity": "sha384-vVBuiCA2BvHqIu7xEgPmRTnJBNTyPuLQcudlz1TcwRLgzai977cy9U9YEA7kDgVW",
       "sha256": "sha256-CsJVLwCDgXrY99c6cLUDZjJeTdh0Crf11f6kwH0JCHU=",
@@ -50,22 +50,22 @@
     },
     "mirror_bridge_js": {
       "path": "/assets/js/mirror-bridge.js",
-      "url": "https://blog.blym.top/assets/js/mirror-bridge.js?v=6.7",
-      "fallback_url": "/assets/js/mirror-bridge.js?v=6.7",
+      "url": "https://blog.blym.top/assets/js/mirror-bridge.js?v=6.8",
+      "fallback_url": "/assets/js/mirror-bridge.js?v=6.8",
       "type": "script",
-      "integrity": "sha384-hv1dH7wCSt7QxqsmwlTnNIEQDXR8fSTf0klOl+K4Zv5u2kEqpI3EepiVTRAqAY2I",
-      "sha256": "sha256-9+PpTrnWjwUodUBb52Z+m91M/lV/HZiE8bRFZGoBiTw=",
-      "bytes": 169740
+      "integrity": "sha384-aRR6I4nJPjUBAKxPJw9qmXHvc7HjwAlSVpDFNC5EX0kXLJTP2QFf2tjwgJp6A/+V",
+      "sha256": "sha256-3Xr3kBjR+kepEyWJiOcgo3pVJXuH7TqqWm+KCyoSL7g=",
+      "bytes": 188195
     },
     "music_js": {
       "path": "/assets/js/music-player.js",
-      "url": "https://blog.blym.top/assets/js/music-player.js?v=6.7",
-      "fallback_url": "/assets/js/music-player.js?v=6.7",
+      "url": "https://blog.blym.top/assets/js/music-player.js?v=6.8",
+      "fallback_url": "/assets/js/music-player.js?v=6.8",
       "type": "script",
-      "integrity": "sha384-zZy++99i7ySJNHsJnd+ADIzdQcOjDNX3Mifip9Z+X6f/BW1Ynt+ONZeFr8gC2hW8",
-      "sha256": "sha256-IJOyXeAXZYJtUMJ3aE+k0Wl6VdqGpAo5sPVpWgZavdA=",
-      "bytes": 50327
+      "integrity": "sha384-D2U+XsX7BHfoS8Ld8unAIjXfIWU8rYHtMILH//6gRDiZUjV1fy7fKKN0SuDVKJ5i",
+      "sha256": "sha256-RKdJq0VyJibWxX+r4K1zAvSHP2N5R5H/QFnL5U+2XA4=",
+      "bytes": 51458
     }
   },
-  "build_id": "20261210-v6.7"
+  "build_id": "20261210-v6.8"
 }

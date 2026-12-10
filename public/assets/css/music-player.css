@@ -561,43 +561,46 @@
     to { transform: rotate(360deg); }
 }
 
-@media (max-width: 1024px) and (min-width: 769px) {
-    .music-toggle {
-        left: 1.25rem;
-        right: auto;
-        bottom: 1.5rem;
-    }
-
-    body.has-admin-studio .music-toggle {
-        bottom: 5.5rem;
-    }
+/* 抽屉内嵌模式（手机左侧功能板块 -> 「音乐」分页零弹层直接停靠） */
+.music-player.music-player--docked {
+    position: static;
+    inset: auto;
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    overflow: visible;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    box-shadow: var(--shadow-sm);
+    border-radius: var(--mp-radius-lg);
+    padding: 14px 14px 16px;
 }
 
-@media (max-width: 768px) {
+.music-player.music-player--docked .music-close-btn {
+    display: none;
+}
+
+.music-player.music-player--docked .together-lyrics-list {
+    max-height: 185px;
+}
+
+@media (max-width: 991px) {
     .music-toggle {
-        left: max(12px, env(safe-area-inset-left, 0px));
-        right: auto;
-        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
-        width: 2.625rem;
-        height: 2.625rem;
-        font-size: 1rem;
+        display: none;
     }
 
-    body.has-admin-studio .music-toggle {
-        bottom: calc(132px + env(safe-area-inset-bottom, 0px));
-    }
-
-    .music-player {
+    .music-player:not(.music-player--docked) {
         right: 12px;
         left: 12px;
         width: auto;
-        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
-        max-height: min(68dvh, 520px);
+        bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+        max-height: min(64dvh, 500px);
         padding: 15px;
     }
 
-    body.has-admin-studio .music-player {
-        bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+    body.has-admin-studio .music-player:not(.music-player--docked) {
+        bottom: calc(180px + env(safe-area-inset-bottom, 0px));
     }
 
     .music-cover-wrapper {
@@ -607,6 +610,16 @@
 
     .music-volume-slider {
         width: 60px;
+    }
+}
+
+@media (min-width: 992px) {
+    body.has-inline-left-sidebar .music-toggle {
+        display: none;
+    }
+
+    body:not(.has-inline-left-sidebar) .music-toggle {
+        display: none;
     }
 }
 

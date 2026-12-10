@@ -181,6 +181,22 @@
         return metadataFallback;
     }
 
+    function emitMusicState(player, extra = {}) {
+        if (!player) return;
+        const detail = {
+            title: (player.titleEl?.textContent || '').trim() || '每日音乐',
+            artist: (player.artistEl?.textContent || '').trim() || '网易云音乐',
+            cover: player.coverEl?.src || DEFAULT_COVER,
+            isPlaying: Boolean(player.isPlaying),
+            togetherConnected: Boolean(window.listenTogether?.isConnected),
+            ...extra,
+        };
+        window.__blymMusicState = detail;
+        try {
+            window.dispatchEvent(new CustomEvent('blym:music-state', { detail }));
+        } catch (_) {}
+    }
+
     function applySongMetadata(player, songData, fallbackSong = null) {
         if (!player || !songData) return;
         if (player.titleEl) {
@@ -199,6 +215,7 @@
             };
             player.coverEl.src = songData.pic || DEFAULT_COVER;
         }
+        emitMusicState(player);
     }
 
     class MusicPlayer {
@@ -689,12 +706,15 @@
 
         handleOutsideClick(e) {
             if (!this.player || !this.player.classList.contains('active')) return;
+            if (this.player.classList.contains('music-player--docked')) return;
             if (Date.now() - this.lastToggleTime < 200) return;
             if (e.target && document.body && !document.body.contains(e.target)) return;
             const isClickInside =
                 this.player.contains(e.target) ||
                 e.target.closest?.('#musicPlayer') ||
-                e.target.closest?.('#musicToggle');
+                e.target.closest?.('#musicToggle') ||
+                e.target.closest?.('[data-action="open-music-player"]') ||
+                e.target.closest?.('.sidebar-music-card');
             if (!isClickInside) this.closePlayer();
         }
 
@@ -713,6 +733,7 @@
                 this.playBtn?.setAttribute('aria-label', '暂停');
                 this.player.classList.add('playing');
                 this.toggle?.classList.add('playing', 'is-pulse');
+                emitMusicState(this);
             }).catch(() => {
                 this.showError('音频加载受限或需要交互触发播放');
             });
@@ -726,6 +747,7 @@
             this.playBtn?.setAttribute('aria-label', '播放');
             this.player.classList.remove('playing');
             this.toggle?.classList.remove('playing', 'is-pulse');
+            emitMusicState(this);
         }
 
         onMusicEnded() {
@@ -940,6 +962,7 @@
                 this.musicPlayer.toggle?.classList.add('connected');
                 this.updateStatus('connected', '已连接 · 实时同步中');
                 this.musicPlayer.setSourceLabel('一起听 · 实时同步');
+                emitMusicState(this.musicPlayer, { togetherConnected: true });
                 this.musicPlayer.lyricsSection?.classList.add('visible');
                 this.musicPlayer.progressBar?.classList.add('disabled');
                 window.showToast?.('已成功连接一起听服务');
@@ -1043,6 +1066,7 @@
             this.statusBar?.classList.remove('visible');
             this.updateStatus('', '一起听：未连接');
             this.musicPlayer.setSourceLabel('今日推荐');
+            emitMusicState(this.musicPlayer, { togetherConnected: false });
             if (this.musicPlayer?.dailySong) {
                 this.musicPlayer.loadSong(this.musicPlayer.dailySong);
             }

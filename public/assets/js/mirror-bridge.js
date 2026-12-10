@@ -485,6 +485,8 @@
                 if (windEl) windEl.textContent = formatWeatherWind(windDir, windScale);
                 if (rangeEl && today) rangeEl.textContent = `${today.low ?? '-'}~${today.high ?? '-'}°`;
                 if (hintEl) hintEl.textContent = `${locName} · ${mainTemp}° ${baseCond}`;
+                window.__blymWeatherSummary = `${locName} · ${mainTemp}°`;
+                window.dispatchEvent(new CustomEvent('blym:weather-updated', { detail: { locName, temp: mainTemp, cond: baseCond } }));
                 if (iconBox && today) {
                     iconBox.innerHTML = svgHtml(mapWeatherCodeToSvg(today.codeDay)) || iconBox.innerHTML;
                 }
@@ -658,9 +660,343 @@
         loadCalendarMonth(currentCalYear, currentCalMonth);
     }
 
+    function initDualWingDrawers() {
+        const inlineSidebarEl = document.querySelector('.main-content-layout #leftFuncDrawer');
+        document.body.classList.toggle('has-inline-left-sidebar', Boolean(inlineSidebarEl));
+
+        const leftDrawer = document.getElementById('leftFuncDrawer');
+        const rightDrawer = document.getElementById('rightInfoDrawer');
+        const backdrop = document.getElementById('sideDrawerBackdrop');
+        const leftTrigger = document.getElementById('leftFuncDrawerTrigger');
+        const rightTrigger = document.getElementById('rightInfoDrawerTrigger');
+        const mqMobile = window.matchMedia('(max-width: 991px)');
+        const LEFT_TAB_KEY = 'blym_left_tab';
+        const RIGHT_TAB_KEY = 'blym_right_tab';
+        let activeSide = null;
+        let lastOpener = null;
+
+        const inertTargets = () => [
+            document.querySelector('header.site-header'),
+            document.querySelector('main.layout-container'),
+            document.querySelector('nav.mobile-bottom-dock'),
+            document.querySelector('footer.site-footer'),
+            document.getElementById('leftFuncCapsule'),
+            document.getElementById('rightInfoCapsule'),
+        ].filter(Boolean);
+
+        function setBackgroundInert(flag) {
+            inertTargets().forEach((node) => {
+                try { node.inert = flag; } catch (_) {}
+            });
+        }
+
+        function undockMusicPlayer() {
+            const player = document.getElementById('musicPlayer');
+            const audio = document.getElementById('musicAudio');
+            if (!player || !player.classList.contains('music-player--docked')) return;
+            player.classList.remove('music-player--docked', 'active');
+            if (audio && audio.parentNode) {
+                audio.parentNode.insertBefore(player, audio);
+            } else {
+                document.body.appendChild(player);
+            }
+        }
+
+        function dockMusicPlayerIntoDrawer() {
+            const player = document.getElementById('musicPlayer');
+            const mount = document.getElementById('mobileMusicDrawerMount');
+            if (!player || !mount) return;
+            if (mount.firstElementChild !== player) {
+                mount.appendChild(player);
+            }
+            player.classList.add('music-player--docked', 'active');
+        }
+
+        function selectLeftTab(tabKey) {
+            const safeTab = ['profile', 'music', 'weather', 'calendar'].includes(tabKey) ? tabKey : 'profile';
+            if (!leftDrawer) return;
+            leftDrawer.setAttribute('data-active-tab', safeTab);
+            leftDrawer.querySelectorAll('[data-left-tab-btn]').forEach((btn) => {
+                const isSel = btn.getAttribute('data-left-tab-btn') === safeTab;
+                btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+                btn.setAttribute('tabindex', isSel ? '0' : '-1');
+            });
+            leftDrawer.querySelectorAll('[data-left-panel]').forEach((panel) => {
+                panel.hidden = panel.getAttribute('data-left-panel') !== safeTab;
+            });
+            try { sessionStorage.setItem(LEFT_TAB_KEY, safeTab); } catch (_) {}
+
+            const inDrawerMode = leftDrawer.classList.contains('is-drawer-mode');
+            if (inDrawerMode && safeTab === 'music') {
+                dockMusicPlayerIntoDrawer();
+            } else if (!inDrawerMode) {
+                undockMusicPlayer();
+            }
+        }
+
+        function selectRightTab(tabKey) {
+            if (!rightDrawer) return;
+            const tocBtn = document.getElementById('rightTabBtnToc');
+            const hasToc = tocBtn && !tocBtn.hidden;
+            const safeTab = (['updates', 'stats', 'toc'].includes(tabKey) && (tabKey !== 'toc' || hasToc)) ? tabKey : 'updates';
+            rightDrawer.setAttribute('data-active-tab', safeTab);
+            rightDrawer.querySelectorAll('[data-right-tab-btn]').forEach((btn) => {
+                const isSel = btn.getAttribute('data-right-tab-btn') === safeTab;
+                btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
+                btn.setAttribute('tabindex', isSel ? '0' : '-1');
+            });
+            rightDrawer.querySelectorAll('[data-right-panel]').forEach((panel) => {
+                panel.hidden = panel.getAttribute('data-right-panel') !== safeTab;
+            });
+            try { sessionStorage.setItem(RIGHT_TAB_KEY, safeTab); } catch (_) {}
+        }
+
+        function syncDrawerResponsiveMode() {
+            if (!leftDrawer) return;
+            const drawerOnly = leftDrawer.getAttribute('data-drawer-only') === '1';
+            const shouldBeDrawer = drawerOnly || mqMobile.matches;
+            leftDrawer.classList.toggle('is-drawer-mode', shouldBeDrawer);
+            if (!shouldBeDrawer) {
+                leftDrawer.classList.remove('is-open');
+                leftDrawer.hidden = false;
+                leftDrawer.removeAttribute('role');
+                leftDrawer.removeAttribute('aria-modal');
+                undockMusicPlayer();
+                if (activeSide === 'left') {
+                    activeSide = null;
+                    if (backdrop) { backdrop.classList.remove('is-open'); backdrop.hidden = true; }
+                    setBackgroundInert(false);
+                }
+            } else if (!leftDrawer.classList.contains('is-open')) {
+                leftDrawer.hidden = true;
+                selectLeftTab(leftDrawer.getAttribute('data-active-tab') || 'profile');
+            }
+        }
+
+        function syncRightDrawerToc() {
+            const tocBtn = document.getElementById('rightTabBtnToc');
+            const tocBody = document.getElementById('rightDrawerTocBody');
+            if (!tocBtn || !tocBody) return;
+            const sourceList = document.querySelector('.toc-sidebar .toc-nav-list');
+            const links = sourceList ? sourceList.querySelectorAll('a.toc-link') : [];
+            if (!links.length) {
+                tocBtn.hidden = true;
+                tocBody.innerHTML = '<p class="drawer-empty-hint">本文暂无章节目录</p>';
+                return;
+            }
+            const cloneList = sourceList.cloneNode(true);
+            cloneList.querySelectorAll('[data-toc-link]').forEach((a) => a.removeAttribute('data-toc-link'));
+            tocBody.innerHTML = '';
+            tocBody.appendChild(cloneList);
+            tocBtn.hidden = false;
+        }
+
+        function syncMusicSummaryCard(state) {
+            const data = state || window.__blymMusicState;
+            if (!data) return;
+            const card = document.getElementById('sidebarMusicCard');
+            const titleEl = document.getElementById('sidebarMusicTitle');
+            const artistEl = document.getElementById('sidebarMusicArtist');
+            const coverEl = document.getElementById('sidebarMusicCover');
+            const badgeEl = document.getElementById('sidebarMusicBadge');
+            const playIconSlot = document.getElementById('sidebarMusicPlayIcon');
+            const quickBtn = document.getElementById('leftMusicQuickBtn');
+            const metaEl = document.getElementById('leftCapsuleMeta');
+
+            if (titleEl) titleEl.textContent = data.title || '每日推荐音乐';
+            if (artistEl) artistEl.textContent = data.artist || '网易云音乐';
+            if (coverEl && data.cover) coverEl.src = data.cover;
+            if (badgeEl) badgeEl.textContent = data.togetherConnected ? '一起听同步' : (data.isPlaying ? '播放中' : '每日推荐');
+            if (card) card.classList.toggle('is-playing', Boolean(data.isPlaying));
+            if (quickBtn) quickBtn.classList.toggle('is-playing', Boolean(data.isPlaying));
+            if (playIconSlot) {
+                playIconSlot.innerHTML = svgHtml(data.isPlaying ? 'pause' : 'play');
+            }
+            if (metaEl) {
+                if (data.isPlaying && data.title) {
+                    metaEl.textContent = data.title;
+                } else if (window.__blymWeatherSummary) {
+                    metaEl.textContent = window.__blymWeatherSummary;
+                }
+            }
+        }
+
+        function closeSideDrawers(restoreFocus = true) {
+            if (!activeSide) return;
+            activeSide = null;
+            if (leftDrawer) {
+                leftDrawer.classList.remove('is-open');
+                if (leftDrawer.classList.contains('is-drawer-mode')) {
+                    setTimeout(() => {
+                        if (!leftDrawer.classList.contains('is-open') && leftDrawer.classList.contains('is-drawer-mode')) {
+                            leftDrawer.hidden = true;
+                            undockMusicPlayer();
+                        }
+                    }, 260);
+                }
+                leftDrawer.removeAttribute('aria-modal');
+            }
+            if (rightDrawer) {
+                rightDrawer.classList.remove('is-open');
+                rightDrawer.removeAttribute('aria-modal');
+                setTimeout(() => {
+                    if (!rightDrawer.classList.contains('is-open')) rightDrawer.hidden = true;
+                }, 260);
+            }
+            if (backdrop) {
+                backdrop.classList.remove('is-open');
+                setTimeout(() => {
+                    if (!activeSide) backdrop.hidden = true;
+                }, 220);
+            }
+            leftTrigger?.setAttribute('aria-expanded', 'false');
+            rightTrigger?.setAttribute('aria-expanded', 'false');
+            setBackgroundInert(false);
+            if (restoreFocus && lastOpener && typeof lastOpener.focus === 'function') {
+                lastOpener.focus();
+            }
+        }
+
+        function openLeftDrawer(targetTab = '', openerEl = null) {
+            if (!leftDrawer) return;
+            if (!leftDrawer.classList.contains('is-drawer-mode')) {
+                if (targetTab === 'music') {
+                    window.musicPlayer?.openPlayer?.();
+                } else {
+                    leftDrawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                return;
+            }
+            if (activeSide === 'right') closeSideDrawers(false);
+            lastOpener = openerEl || leftTrigger;
+            const remembered = (() => { try { return sessionStorage.getItem(LEFT_TAB_KEY); } catch (_) { return ''; } })();
+            const nextTab = targetTab || remembered || 'profile';
+            leftDrawer.hidden = false;
+            leftDrawer.setAttribute('role', 'dialog');
+            leftDrawer.setAttribute('aria-modal', 'true');
+            selectLeftTab(nextTab);
+            if (backdrop) {
+                backdrop.hidden = false;
+                requestAnimationFrame(() => backdrop.classList.add('is-open'));
+            }
+            requestAnimationFrame(() => leftDrawer.classList.add('is-open'));
+            leftTrigger?.setAttribute('aria-expanded', 'true');
+            setBackgroundInert(true);
+            activeSide = 'left';
+            document.getElementById('leftDrawerCloseBtn')?.focus({ preventScroll: true });
+        }
+
+        function openRightDrawer(targetTab = '', openerEl = null) {
+            if (!rightDrawer) return;
+            if (activeSide === 'left') closeSideDrawers(false);
+            lastOpener = openerEl || rightTrigger;
+            const remembered = (() => { try { return sessionStorage.getItem(RIGHT_TAB_KEY); } catch (_) { return ''; } })();
+            const nextTab = targetTab || remembered || 'updates';
+            rightDrawer.hidden = false;
+            rightDrawer.setAttribute('role', 'dialog');
+            rightDrawer.setAttribute('aria-modal', 'true');
+            selectRightTab(nextTab);
+            if (backdrop) {
+                backdrop.hidden = false;
+                requestAnimationFrame(() => backdrop.classList.add('is-open'));
+            }
+            requestAnimationFrame(() => rightDrawer.classList.add('is-open'));
+            rightTrigger?.setAttribute('aria-expanded', 'true');
+            setBackgroundInert(true);
+            activeSide = 'right';
+            document.getElementById('rightDrawerCloseBtn')?.focus({ preventScroll: true });
+        }
+
+        window.openBlogLeftDrawer = openLeftDrawer;
+        window.openBlogRightDrawer = openRightDrawer;
+        window.closeBlogSideDrawers = closeSideDrawers;
+
+        syncDrawerResponsiveMode();
+        syncRightDrawerToc();
+        syncMusicSummaryCard(window.__blymMusicState);
+
+        if (document.body.dataset.wingDrawersBound !== '1') {
+            document.body.dataset.wingDrawersBound = '1';
+
+            mqMobile.addEventListener('change', syncDrawerResponsiveMode);
+            backdrop?.addEventListener('click', () => closeSideDrawers(true));
+            window.addEventListener('blym:music-state', (e) => syncMusicSummaryCard(e.detail));
+            window.addEventListener('blym:weather-updated', (e) => {
+                const metaEl = document.getElementById('leftCapsuleMeta');
+                if (metaEl && !window.__blymMusicState?.isPlaying && e.detail) {
+                    metaEl.textContent = `${e.detail.locName || '本地'} · ${e.detail.temp ?? '--'}°`;
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && activeSide) {
+                    e.preventDefault();
+                    closeSideDrawers(true);
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                const leftTabBtn = e.target.closest('[data-left-tab-btn]');
+                if (leftTabBtn) {
+                    selectLeftTab(leftTabBtn.getAttribute('data-left-tab-btn') || 'profile');
+                    return;
+                }
+                const rightTabBtn = e.target.closest('[data-right-tab-btn]');
+                if (rightTabBtn) {
+                    selectRightTab(rightTabBtn.getAttribute('data-right-tab-btn') || 'updates');
+                    return;
+                }
+                const tocAnchor = e.target.closest('#rightDrawerTocBody a.toc-link');
+                if (tocAnchor) {
+                    closeSideDrawers(false);
+                }
+            });
+
+            document.querySelectorAll('.drawer-tablist').forEach((tablist) => {
+                tablist.addEventListener('keydown', (e) => {
+                    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+                    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]')).filter((t) => !t.hidden);
+                    const idx = tabs.indexOf(document.activeElement);
+                    if (idx === -1 || !tabs.length) return;
+                    e.preventDefault();
+                    let nextIdx = idx;
+                    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+                    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = tabs.length - 1;
+                    const nextTab = tabs[nextIdx];
+                    nextTab.focus();
+                    nextTab.click();
+                });
+            });
+
+            [
+                { el: leftDrawer, dir: -1 },
+                { el: rightDrawer, dir: 1 },
+            ].forEach(({ el, dir }) => {
+                if (!el) return;
+                let startX = 0;
+                let startY = 0;
+                el.addEventListener('touchstart', (e) => {
+                    if (!e.touches || !e.touches[0]) return;
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                }, { passive: true });
+                el.addEventListener('touchend', (e) => {
+                    if (!e.changedTouches || !e.changedTouches[0] || !el.classList.contains('is-open')) return;
+                    const dx = e.changedTouches[0].clientX - startX;
+                    const dy = Math.abs(e.changedTouches[0].clientY - startY);
+                    if (Math.abs(dx) > 64 && Math.abs(dx) > dy * 1.4 && (dir < 0 ? dx < -64 : dx > 64)) {
+                        closeSideDrawers(true);
+                    }
+                }, { passive: true });
+            });
+        }
+    }
+
     async function initDiffBellNotification() {
         const wrap = document.getElementById('newPostNotification');
-        const bellBtn = document.getElementById('diffBellBtn');
+        const bellBtn = document.getElementById('diffBellBtn') || document.getElementById('rightInfoDrawerTrigger');
         const badgeEl = document.getElementById('diffBellBadge');
         const panel = document.getElementById('diffPanel');
         const listEl = document.getElementById('diffPanelList');
@@ -719,7 +1055,7 @@
             } catch (_) {}
         };
 
-        if (bellBtn.dataset.bound !== '1') {
+        if (bellBtn && bellBtn.id === 'diffBellBtn' && bellBtn.dataset.bound !== '1') {
             bellBtn.dataset.bound = '1';
             bellBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -2370,6 +2706,35 @@
                     document.querySelectorAll('.archive-item-row.is-highlighted').forEach((row) => row.classList.remove('is-highlighted'));
                     actionEl.hidden = true;
                     break;
+                case 'open-left-drawer': {
+                    const tab = actionEl.getAttribute('data-left-tab') || '';
+                    if (typeof window.openBlogLeftDrawer === 'function') {
+                        window.openBlogLeftDrawer(tab, actionEl);
+                    }
+                    break;
+                }
+                case 'open-right-drawer': {
+                    const tab = actionEl.getAttribute('data-right-tab') || '';
+                    if (typeof window.openBlogRightDrawer === 'function') {
+                        window.openBlogRightDrawer(tab, actionEl);
+                    }
+                    break;
+                }
+                case 'close-side-drawers':
+                    if (typeof window.closeBlogSideDrawers === 'function') {
+                        window.closeBlogSideDrawers(true);
+                    }
+                    break;
+                case 'sidebar-music-toggle-play':
+                    window.musicPlayer?.togglePlay?.();
+                    break;
+                case 'open-music-player':
+                    if (window.matchMedia('(max-width: 991px)').matches && typeof window.openBlogLeftDrawer === 'function') {
+                        window.openBlogLeftDrawer('music', actionEl);
+                    } else {
+                        window.musicPlayer?.openPlayer?.();
+                    }
+                    break;
                 case 'scroll-year': {
                     const y = actionEl.getAttribute('data-year') || '';
                     const sec = document.getElementById(`archive-year-${y}`);
@@ -3006,6 +3371,9 @@
         const tone = ['info', 'warning', 'danger', 'emerald'].includes(notice.tone) ? notice.tone : 'warning';
         const badgeText = notice.badge || '阅读提示';
         const titleText = notice.title || '阅读前提醒';
+        const titleHtml = notice.title_html
+            ? String(notice.title_html).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=/gi, ' data-x=')
+            : '';
         const bodyHtml = notice.content_html || '';
         const policy = ['always', 'session', 'day_24h'].includes(notice.remember_policy) ? notice.remember_policy : 'session';
         const version = notice.version || 'v1';
@@ -3022,7 +3390,10 @@
                 if (bSpan) bSpan.textContent = badgeText;
                 const tEl = document.getElementById('preReadBannerTitle');
                 const bodyEl = document.getElementById('preReadBannerBody');
-                if (tEl) tEl.textContent = titleText;
+                if (tEl) {
+                    if (titleHtml) tEl.innerHTML = titleHtml;
+                    else tEl.textContent = titleText;
+                }
                 if (bodyEl) bodyEl.innerHTML = bodyHtml;
                 banner.hidden = false;
             }
@@ -3044,7 +3415,10 @@
         const mTitle = document.getElementById('preReadModalTitle');
         const mBody = document.getElementById('preReadModalBody');
         const cBtn = document.getElementById('preReadConfirmBtn');
-        if (mTitle) mTitle.textContent = titleText;
+        if (mTitle) {
+            if (titleHtml) mTitle.innerHTML = titleHtml;
+            else mTitle.textContent = titleText;
+        }
         if (mBody) mBody.innerHTML = bodyHtml;
         if (cBtn) {
             const cSpan = cBtn.querySelector('span:last-child');
@@ -3634,6 +4008,7 @@
             () => probeDomainSwitchers(false),
             () => fetchSidebarWeather(false),
             () => loadCalendarMonth(currentCalYear, currentCalMonth),
+            initDualWingDrawers,
             initDiffBellNotification,
             initPostEnhancements,
             initMirrorPreReadNotice,

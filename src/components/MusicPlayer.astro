@@ -81,9 +81,10 @@ import BlogIcon from "./misc/BlogIcon.astro";
 			<div class="together-lyrics-list expanded" id="togetherLyricsList"></div>
 		</div>
 	</div>
-
-	<audio id="musicAudio" preload="metadata"></audio>
 </div>
+
+<!-- 独立音频元素保持在 body 根级，切换桌面浮窗与手机左抽屉停靠时不会中断播放 -->
+<audio id="musicAudio" preload="metadata"></audio>
 
 <button class="music-toggle" id="musicToggle" type="button" aria-label="展开音乐播放器" title="今日音乐与一起听" aria-expanded="false" aria-controls="musicPlayer">
 	<BlogIcon name="music" />
