@@ -64,7 +64,7 @@ const isAboutActive = pathNow.startsWith("/about");
 			<button
 				type="button"
 				id="headerRandomWalkBtn"
-				class="btn-icon expand-animation"
+				class="btn-icon expand-animation nav-secondary-action"
 				data-action="random-walk"
 				title="随机漫步（跳转一篇公开文章）"
 				aria-label="随机漫步"
@@ -75,7 +75,7 @@ const isAboutActive = pathNow.startsWith("/about");
 			<button
 				type="button"
 				id="headerBookmarksBtn"
-				class="btn-icon expand-animation"
+				class="btn-icon expand-animation nav-secondary-action"
 				data-action="open-bookmarks"
 				title="我的收藏与稍后阅读"
 				aria-label="我的收藏"
@@ -88,7 +88,7 @@ const isAboutActive = pathNow.startsWith("/about");
 				href="/rss.xml"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="btn-icon expand-animation nav-rss-btn"
+				class="btn-icon expand-animation nav-rss-btn nav-secondary-action"
 				title="订阅 RSS"
 				aria-label="订阅 RSS"
 			>
@@ -109,7 +109,7 @@ const isAboutActive = pathNow.startsWith("/about");
 			<button
 				type="button"
 				id="headerPrefsBtn"
-				class="btn-icon expand-animation"
+				class="btn-icon expand-animation nav-secondary-action"
 				data-action="open-prefs"
 				title="读者偏好设置"
 				aria-label="读者偏好设置"
@@ -120,7 +120,7 @@ const isAboutActive = pathNow.startsWith("/about");
 			<button
 				type="button"
 				id="headerThemeToggleBtn"
-				class="btn-icon expand-animation"
+				class="btn-icon expand-animation nav-secondary-action"
 				data-action="toggle-theme"
 				title="切换明暗主题"
 				aria-label="切换明暗主题"
@@ -129,6 +129,46 @@ const isAboutActive = pathNow.startsWith("/about");
 				<span data-theme-trigger-icon="light" hidden><BlogIcon name="sun" /></span>
 				<span data-theme-trigger-icon="dark" hidden><BlogIcon name="moon" /></span>
 			</button>
+
+			<button
+				type="button"
+				id="mobileToolsBtn"
+				class="btn-icon expand-animation mobile-tools-trigger"
+				popovertarget="mobileToolsPopover"
+				popovertargetaction="toggle"
+				aria-controls="mobileToolsPopover"
+				title="快捷工具与设置"
+				aria-label="快捷工具与设置"
+			>
+				<BlogIcon name="sliders" />
+				<span id="mobileToolsBadge" class="nav-badge-dot" hidden>0</span>
+			</button>
+			<div id="mobileToolsPopover" class="mobile-tools-popover" popover="auto" aria-label="移动端快捷工具菜单">
+				<div class="mobile-tools-popover-head">快捷工具与偏好</div>
+				<button type="button" class="mobile-tools-item" data-action="random-walk">
+					<BlogIcon name="shuffle" />
+					<span>随机漫步文章</span>
+				</button>
+				<button type="button" class="mobile-tools-item" data-action="open-bookmarks">
+					<BlogIcon name="bookmark" />
+					<span>我的收藏</span>
+					<span class="mobile-tool-count" id="mobileBookmarksCount" hidden>0</span>
+				</button>
+				<button type="button" class="mobile-tools-item" data-action="open-prefs">
+					<BlogIcon name="sliders" />
+					<span>阅读偏好设置</span>
+				</button>
+				<button type="button" class="mobile-tools-item" data-action="toggle-theme">
+					<span data-theme-trigger-icon="system"><BlogIcon name="desktop" /></span>
+					<span data-theme-trigger-icon="light" hidden><BlogIcon name="sun" /></span>
+					<span data-theme-trigger-icon="dark" hidden><BlogIcon name="moon" /></span>
+					<span>切换明暗主题</span>
+				</button>
+				<a href="/rss.xml" target="_blank" rel="noopener noreferrer" class="mobile-tools-item">
+					<BlogIcon name="rss" />
+					<span>订阅全站 RSS</span>
+				</a>
+			</div>
 		</div>
 	</nav>
 </header>

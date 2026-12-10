@@ -763,8 +763,11 @@
                     if (unseenCount > 0) {
                         badgeEl.textContent = String(Math.min(99, unseenCount));
                         badgeEl.hidden = false;
+                        badgeEl.style.display = '';
                     } else {
+                        badgeEl.textContent = '0';
                         badgeEl.hidden = true;
+                        badgeEl.style.display = 'none';
                     }
                 }
 
@@ -2274,6 +2277,11 @@
             const actionEl = e.target.closest('[data-action]');
             if (!actionEl) return;
             const action = actionEl.getAttribute('data-action');
+            const toolsPopover = document.getElementById('mobileToolsPopover');
+            if (toolsPopover && toolsPopover.contains(actionEl)) {
+                try { toolsPopover.hidePopover?.(); } catch (_) {}
+                toolsPopover.classList.remove('is-open');
+            }
 
             switch (action) {
                 case 'toggle-theme':
@@ -3410,14 +3418,21 @@
     function syncMirrorBookmarksUI() {
         const list = getMirrorBookmarks();
         const badge = document.getElementById('headerBookmarksBadge');
-        if (badge) {
+        const mobileBadge = document.getElementById('mobileToolsBadge');
+        const mobileCount = document.getElementById('mobileBookmarksCount');
+        const badgeText = list.length > 99 ? '99+' : String(list.length);
+        [badge, mobileBadge, mobileCount].forEach((b) => {
+            if (!b) return;
             if (list.length > 0) {
-                badge.textContent = list.length > 99 ? '99+' : String(list.length);
-                badge.hidden = false;
+                b.textContent = badgeText;
+                b.hidden = false;
+                b.style.display = '';
             } else {
-                badge.hidden = true;
+                b.textContent = '0';
+                b.hidden = true;
+                b.style.display = 'none';
             }
-        }
+        });
         const postBtn = document.getElementById('postBookmarkBtn');
         if (postBtn) {
             const slug = (postBtn.getAttribute('data-slug') || '').trim();
