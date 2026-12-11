@@ -275,7 +275,7 @@ const defaultMonthTitle = `${now.getFullYear()}年 ${now.getMonth() + 1}月`;
 			</section>
 		</div>
 
-		<!-- Tab 2: 音乐 (桌面左栏同步控制卡 + 手机抽屉内嵌播放器插槽) -->
+		<!-- Tab 2: 独立完整音乐播放器板块 (#blogMusicPanel) -->
 		<div
 			class="drawer-tab-panel"
 			id="leftTabPanelMusic"
@@ -284,52 +284,132 @@ const defaultMonthTitle = `${now.getFullYear()}年 ${now.getMonth() + 1}月`;
 			data-left-panel="music"
 			hidden
 		>
-			<section class="side-card sidebar-music-card onload-animation" id="sidebarMusicCard" aria-label="今日音乐与一起听">
-				<div class="side-card-header">
-					<h3 class="side-card-title">
-						<BlogIcon name="music" />
-						<span>今日音乐</span>
-					</h3>
-					<span class="sidebar-music-badge" id="sidebarMusicBadge">每日推荐</span>
-				</div>
-				<div class="sidebar-music-row">
-					<img
-						src="https://cdn.blym.top/img/icon.png"
-						alt="唱片封面"
-						class="sidebar-music-cover"
-						id="sidebarMusicCover"
-						width="52"
-						height="52"
-						loading="lazy"
-					/>
-					<div class="sidebar-music-meta">
-						<div class="sidebar-music-title" id="sidebarMusicTitle">加载曲目中...</div>
-						<div class="sidebar-music-artist" id="sidebarMusicArtist">网易云音乐</div>
+			<section class="side-card bmp-card onload-animation" id="blogMusicPanel" aria-label="今日音乐与一起听播放器">
+				<header class="bmp-header">
+					<div class="bmp-brand">
+						<span class="bmp-status-dot" id="bmpSourceDot" aria-hidden="true"></span>
+						<span class="bmp-brand-title" id="bmpSourceLabel">今日音乐 · 推荐</span>
 					</div>
 					<button
 						type="button"
-						class="btn-icon sidebar-music-play-btn"
-						id="sidebarMusicPlayBtn"
-						data-action="sidebar-music-toggle-play"
-						aria-label="播放或暂停音乐"
-						title="播放 / 暂停"
-					>
-						<span id="sidebarMusicPlayIcon" aria-hidden="true"><BlogIcon name="play" /></span>
-					</button>
-				</div>
-				<div class="sidebar-music-actions">
-					<button
-						type="button"
-						class="btn btn-ghost btn-xs sidebar-music-open-btn"
-						data-action="open-music-player"
-						title="展开完整歌词与一起听"
+						class="bmp-together-btn"
+						id="bmpTogetherBtn"
+						aria-pressed="false"
+						title="开启或断开实时一起听同步房"
 					>
 						<BlogIcon name="headphones" />
-						<span>打开完整播放器与逐行歌词</span>
+						<span id="bmpTogetherBtnText">一起听</span>
+					</button>
+				</header>
+
+				<div class="bmp-hero">
+					<button type="button" class="bmp-cover-btn" id="bmpCoverBtn" aria-label="点击封面播放或暂停">
+						<img
+							src="https://cdn.blym.top/img/icon.png"
+							alt="唱片封面"
+							class="bmp-cover-img"
+							id="bmpCoverImg"
+							width="56"
+							height="56"
+							loading="lazy"
+						/>
+						<span class="bmp-cover-overlay" aria-hidden="true">
+							<span id="bmpCoverOverlayIcon"><BlogIcon name="play" /></span>
+						</span>
+					</button>
+					<div class="bmp-track-meta">
+						<div class="bmp-title" id="bmpTitle">加载曲目中...</div>
+						<div class="bmp-artist" id="bmpArtist">网易云音乐</div>
+					</div>
+					<button
+						type="button"
+						class="bmp-play-btn"
+						id="bmpPlayBtn"
+						aria-label="播放音乐"
+						title="播放 / 暂停 (Space)"
+					>
+						<span id="bmpPlayIcon" aria-hidden="true"><BlogIcon name="play" /></span>
 					</button>
 				</div>
+
+				<div class="bmp-progress-section">
+					<div
+						class="bmp-progress-track"
+						id="bmpProgressTrack"
+						role="slider"
+						aria-label="播放进度"
+						aria-valuemin="0"
+						aria-valuemax="100"
+						aria-valuenow="0"
+						tabindex="0"
+					>
+						<div class="bmp-progress-fill" id="bmpProgressFill">
+							<span class="bmp-progress-thumb" aria-hidden="true"></span>
+						</div>
+					</div>
+					<div class="bmp-time-row">
+						<span id="bmpCurrentTime">0:00</span>
+						<span class="bmp-sync-tag" id="bmpProgressSyncHint" hidden>同步锁定中</span>
+						<span id="bmpDuration">0:00</span>
+					</div>
+				</div>
+
+				<div class="bmp-tools-row">
+					<div class="bmp-volume-group" role="group" aria-label="音量调节">
+						<button
+							type="button"
+							class="bmp-mute-btn"
+							id="bmpMuteBtn"
+							aria-label="静音切换"
+							title="静音切换 (M)"
+							aria-pressed="false"
+						>
+							<span id="bmpVolumeIcon" aria-hidden="true"><BlogIcon name="volume-up" /></span>
+						</button>
+						<div
+							class="bmp-volume-track"
+							id="bmpVolumeTrack"
+							role="slider"
+							aria-label="音量滑块"
+							aria-valuemin="0"
+							aria-valuemax="100"
+							aria-valuenow="25"
+							tabindex="0"
+						>
+							<div class="bmp-volume-fill" id="bmpVolumeFill">
+								<span class="bmp-volume-thumb" aria-hidden="true"></span>
+							</div>
+						</div>
+						<span class="bmp-volume-pct" id="bmpVolumePct">25%</span>
+					</div>
+					<button
+						type="button"
+						class="bmp-lyrics-toggle-btn"
+						id="bmpLyricsToggleBtn"
+						aria-expanded="false"
+						aria-controls="bmpLyricsViewport"
+						title="展开或收起逐行歌词"
+					>
+						<span class="bmp-lyrics-toggle-icon" aria-hidden="true"><BlogIcon name="chevron-down" /></span>
+						<span id="bmpLyricsToggleLabel">歌词</span>
+					</button>
+				</div>
+
+				<div class="bmp-together-status" id="bmpTogetherBanner" hidden>
+					<span class="bmp-together-dot" id="bmpTogetherDot" aria-hidden="true"></span>
+					<span class="bmp-together-text" id="bmpTogetherStatus">一起听：未连接</span>
+				</div>
+
+				<div class="bmp-lyrics-box" id="bmpLyricsBox">
+					<div class="bmp-current-lyric-bar" id="bmpCurrentLyricBar">
+						<span class="bmp-lyric-tag">词</span>
+						<p class="bmp-current-lyric-text" id="bmpCurrentLyricText">纯音乐，请欣赏</p>
+					</div>
+					<div class="bmp-lyrics-viewport" id="bmpLyricsViewport" hidden>
+						<div class="bmp-lyrics-list" id="bmpLyricsList"></div>
+					</div>
+				</div>
 			</section>
-			<div id="mobileMusicDrawerMount" class="mobile-music-drawer-mount"></div>
 		</div>
 
 		<!-- Tab 3: 天气 -->

@@ -5,7 +5,6 @@ import sriManifest from "../data/sri-manifest.json";
 import { getCategoryList, getSortedPostsList, getTagList } from "../utils/content-utils";
 import Dock from "../components/Dock.astro";
 import Footer from "../components/Footer.astro";
-import MusicPlayer from "../components/MusicPlayer.astro";
 import Navbar from "../components/Navbar.astro";
 import BlogIcon from "../components/misc/BlogIcon.astro";
 import SideBar from "../components/widget/SideBar.astro";
@@ -134,7 +133,7 @@ const drawerHotTags = allTagsSorted.slice(0, 16);
 	<link rel="preconnect" href="https://cdn.blym.top" crossorigin />
 	<link rel="preconnect" href="https://font.sec.miui.com" crossorigin />
 
-	<script is:inline data-cfasync="false" src="/assets/js/theme-init.js?v=6.8"></script>
+	<script is:inline data-cfasync="false" src="/assets/js/theme-init.js?v=6.9"></script>
 
 	<link
 		id="blym-fonts-css"
@@ -182,8 +181,8 @@ const drawerHotTags = allTagsSorted.slice(0, 16);
 			defer
 		></script>
 	)}
-	<script is:inline data-cfasync="false" src="/assets/js/sri-fallback.js?v=6.8" defer></script>
-	<script is:inline data-cfasync="false" src="/assets/js/static-widgets.js?v=6.8" defer></script>
+	<script is:inline data-cfasync="false" src="/assets/js/sri-fallback.js?v=6.9" defer></script>
+	<script is:inline data-cfasync="false" src="/assets/js/static-widgets.js?v=6.9" defer></script>
 
 	<slot name="head" />
 </head>
@@ -198,7 +197,7 @@ const drawerHotTags = allTagsSorted.slice(0, 16);
 
 	<Dock />
 
-	<MusicPlayer />
+	<audio id="musicAudio" preload="metadata"></audio>
 
 	<!-- 侧边功能 / 信息板块通用半透明遮罩 -->
 	<div id="sideDrawerBackdrop" class="side-drawer-backdrop" hidden aria-hidden="true"></div>
@@ -237,21 +236,30 @@ const drawerHotTags = allTagsSorted.slice(0, 16);
 		</button>
 	</div>
 
-	<!-- 右下「信息板块」复合微胶囊 (近期动态 / 数据标签 / 目录) -->
-	<div class="wing-capsule wing-capsule-right" id="rightInfoCapsule" role="region" aria-label="右侧信息板块入口">
-		<button
-			type="button"
-			class="wing-capsule-main"
-			id="rightInfoDrawerTrigger"
-			data-action="open-right-drawer"
-			aria-expanded="false"
-			aria-controls="rightInfoDrawer"
-			aria-label="展开右侧信息板块（近期动态、数据标签、目录）"
-		>
-			<span class="wing-capsule-icon"><BlogIcon name="bell" /></span>
-			<span class="wing-capsule-label">信息板块</span>
-			<span id="diffBellBadge" class="diff-bell-badge" hidden>0</span>
+	<!-- 右下「回到顶部」+「信息板块」并排停靠组 -->
+	<div class="wing-right-actions" id="wingRightActions" role="region" aria-label="右下快捷操作与信息板块入口">
+		<button type="button" class="floating-btn floating-btn-top is-hidden-top" id="backToTopBtn" data-action="scroll-to-top" title="返回顶部" aria-label="返回顶部">
+			<svg class="progress-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
+				<circle class="progress-ring-track" cx="18" cy="18" r="15" fill="none" stroke-width="2.5"></circle>
+				<circle id="progressRingCircle" class="progress-ring-circle" cx="18" cy="18" r="15" fill="none" stroke="var(--color-accent)" stroke-width="2.5"></circle>
+			</svg>
+			<span class="floating-btn-icon"><BlogIcon name="chevron-up" /></span>
 		</button>
+		<div class="wing-capsule wing-capsule-right" id="rightInfoCapsule">
+			<button
+				type="button"
+				class="wing-capsule-main"
+				id="rightInfoDrawerTrigger"
+				data-action="open-right-drawer"
+				aria-expanded="false"
+				aria-controls="rightInfoDrawer"
+				aria-label="展开右侧信息板块（近期动态、数据标签、目录）"
+			>
+				<span class="wing-capsule-icon"><BlogIcon name="bell" /></span>
+				<span class="wing-capsule-label">信息板块</span>
+				<span id="diffBellBadge" class="diff-bell-badge" hidden>0</span>
+			</button>
+		</div>
 	</div>
 
 	<!-- 右侧滑出「信息板块」抽屉 (#rightInfoDrawer: 动态 | 数据标签 | 目录) -->
@@ -429,16 +437,7 @@ const drawerHotTags = allTagsSorted.slice(0, 16);
 		</div>
 	</aside>
 
-	<!-- 右下角浮动返回顶部 + 进度环 -->
-	<div class="floating-actions" id="floatingActions">
-		<button type="button" class="floating-btn floating-btn-hidden" id="backToTopBtn" data-action="scroll-to-top" title="返回顶部" aria-label="返回顶部">
-			<svg class="progress-ring-svg" viewBox="0 0 36 36" aria-hidden="true">
-				<circle class="progress-ring-track" cx="18" cy="18" r="15" fill="none" stroke-width="2.5"></circle>
-				<circle id="progressRingCircle" class="progress-ring-circle" cx="18" cy="18" r="15" fill="none" stroke="var(--color-accent)" stroke-width="2.5"></circle>
-			</svg>
-			<span class="floating-btn-icon"><BlogIcon name="chevron-up" /></span>
-		</button>
-	</div>
+	<!-- 底部回到顶部已合并至 #wingRightActions，与信息板块按钮并排停靠 -->
 
 	<!-- 全站 Liquid Glass 图片灯箱 -->
 	<div id="blogLightbox" class="blog-lightbox" role="dialog" aria-modal="true" aria-label="图片预览灯箱">

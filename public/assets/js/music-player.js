@@ -1,45 +1,46 @@
 /**
- * 全站悬浮每日推荐音乐 & 「一起听」播放器引擎
- * 复用 api.blym.top/music 每日歌曲接口、Meting 备用节点与 wss://163.blym.top 同步房
+ * 左侧独立完整「音乐播放器板块」引擎 (#blogMusicPanel)
+ * 负责每日推荐拉取、多平台与 Meting 解析、播控/进度/音量、WebSocket「一起听」与逐行歌词
  */
 (function () {
     'use strict';
 
     const DEFAULT_COVER = 'https://cdn.blym.top/img/icon.png';
-    const MUSIC_API_ENDPOINTS = [
+    const DAILY_CACHE_KEY = 'blym_daily_music_cache_v1';
+    const VOLUME_STORAGE_KEY = 'musicVolume';
+    const LYRICS_PREF_KEY = 'blym_music_lyrics_pref';
+
+    const MUSIC_ENDPOINTS = [
         'https://api.blym.top/music/index.php',
         'https://blym.top/api/music/index.php',
     ];
-    const METING_PROVIDERS = [
+    const PARSE_PROVIDERS = [
         'https://api.blym.top/music/index.php?action=parse',
         'https://api.blym.top/meting/',
         'https://api.injahow.cn/meting/',
     ];
-    const DAILY_MUSIC_CACHE_KEY = 'blym_daily_music_cache_v1';
 
-    function getLocalDateString(date = new Date()) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
+    function getLocalDateStr(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
     }
 
-    function readDailyMusicCache(dateStr) {
+    function readDailyCache(dateStr) {
         try {
-            const raw = localStorage.getItem(DAILY_MUSIC_CACHE_KEY);
+            const raw = localStorage.getItem(DAILY_CACHE_KEY);
             if (!raw) return null;
             const parsed = JSON.parse(raw);
-            if (parsed?.date === dateStr && parsed?.song) {
-                return parsed;
-            }
+            if (parsed?.date === dateStr && parsed?.song) return parsed;
         } catch (_) {}
         return null;
     }
 
-    function writeDailyMusicCache(dateStr, song) {
+    function writeDailyCache(dateStr, song) {
         if (!song) return;
         try {
-            localStorage.setItem(DAILY_MUSIC_CACHE_KEY, JSON.stringify({
+            localStorage.setItem(DAILY_CACHE_KEY, JSON.stringify({
                 date: dateStr,
                 song,
                 savedAt: Date.now(),
@@ -51,536 +52,725 @@
         return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
-    async function fetchTextWithTimeout(url, timeoutMs = 5000) {
+    async function fetchText(url, timeoutMs = 5500) {
         const controller = typeof AbortController === 'function' ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
         try {
-            const response = await fetch(url, {
-                cache: 'no-store',
-                signal: controller?.signal,
-            });
-            if (!response.ok) {
-                const err = new Error(`HTTP ${response.status}`);
-                err.status = response.status;
+            const res = await fetch(url, { cache: 'no-store', signal: controller?.signal });
+            if (!res.ok) {
+                const err = new Error(`HTTP ${res.status}`);
+                err.status = res.status;
                 throw err;
             }
-            return await response.text();
+            return await res.text();
         } finally {
             if (timer) clearTimeout(timer);
         }
     }
 
-    async function fetchJsonWithTimeout(url, timeoutMs = 5500) {
-        const text = await fetchTextWithTimeout(url, timeoutMs);
-        return JSON.parse(text);
+    async function fetchJson(url, timeoutMs = 5500) {
+        return JSON.parse(await fetchText(url, timeoutMs));
     }
 
-    function parseLrcText(lrcText) {
-        if (!lrcText || typeof lrcText !== 'string') return [];
-        const rows = lrcText.split(/\r?\n/);
-        let offsetMs = 0;
-        const offsetMatch = lrcText.match(/\[offset:(-?\d+)\]/i);
-        if (offsetMatch) {
-            offsetMs = Number.parseInt(offsetMatch[1], 10) || 0;
-        }
-        const parsed = [];
-        const timeTagRegex = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
-        for (const row of rows) {
-            const timestamps = [];
-            let match;
-            timeTagRegex.lastIndex = 0;
-            while ((match = timeTagRegex.exec(row)) !== null) {
-                const minutes = Number.parseInt(match[1], 10);
-                const seconds = Number.parseInt(match[2], 10);
-                const fracRaw = match[3] || '0';
-                let millis = 0;
-                if (fracRaw.length === 1) millis = Number.parseInt(fracRaw, 10) * 100;
-                else if (fracRaw.length === 2) millis = Number.parseInt(fracRaw, 10) * 10;
-                else millis = Number.parseInt(fracRaw.slice(0, 3), 10);
-                timestamps.push(Math.max(0, minutes * 60000 + seconds * 1000 + millis - offsetMs));
-            }
-            if (timestamps.length === 0) continue;
-            const text = row.replace(timeTagRegex, '').replace(/\[[a-zA-Z]+:[^\]]*\]/g, '').trim();
-            if (!text) continue;
-            for (const time of timestamps) {
-                parsed.push({ time, text });
-            }
-        }
-        parsed.sort((a, b) => a.time - b.time);
-        return parsed;
-    }
-
-    function resolveSafeMusicServer(server) {
+    function resolveServer(server) {
         return (server === 'tencent' || server === 'bilibili') ? server : 'netease';
     }
 
-    async function fetchLyricsText(songData, server, songId) {
-        const inlineLrcText = typeof songData?.lrcText === 'string' ? songData.lrcText.trim() : '';
-        if (inlineLrcText) return inlineLrcText;
-        const lrcField = typeof songData?.lrc === 'string' ? songData.lrc.trim() : '';
-        if (lrcField && /\[\d{1,3}:\d{2}/.test(lrcField)) return lrcField;
-        const candidates = [];
-        if (/^https?:\/\//i.test(lrcField)) candidates.push(lrcField);
-        if (songId) {
-            const safeServer = resolveSafeMusicServer(server);
-            if (safeServer !== 'bilibili') {
-                candidates.push(`https://api.injahow.cn/meting/?server=${encodeURIComponent(safeServer)}&type=lrc&id=${encodeURIComponent(songId)}`);
+    function parseLrc(raw) {
+        if (!raw || typeof raw !== 'string') return [];
+        const rows = raw.split(/\r?\n/);
+        const offsetMatch = raw.match(/\[offset:\s*(-?\d+)\]/i);
+        const offsetMs = offsetMatch ? (Number.parseInt(offsetMatch[1], 10) || 0) : 0;
+        const tagRe = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+        const lines = [];
+
+        for (const row of rows) {
+            const times = [];
+            let m;
+            tagRe.lastIndex = 0;
+            while ((m = tagRe.exec(row)) !== null) {
+                const min = Number.parseInt(m[1], 10);
+                const sec = Number.parseInt(m[2], 10);
+                const frac = m[3] || '0';
+                let ms = 0;
+                if (frac.length === 1) ms = Number.parseInt(frac, 10) * 100;
+                else if (frac.length === 2) ms = Number.parseInt(frac, 10) * 10;
+                else ms = Number.parseInt(frac.slice(0, 3), 10);
+                times.push(Math.max(0, min * 60000 + sec * 1000 + ms - offsetMs));
+            }
+            if (!times.length) continue;
+            const text = row.replace(tagRe, '').replace(/\[[a-zA-Z]+:[^\]]*\]/g, '').trim();
+            if (!text) continue;
+            for (const time of times) {
+                lines.push({ time, text });
             }
         }
-        for (const url of candidates) {
+        lines.sort((a, b) => a.time - b.time);
+        return lines;
+    }
+
+    async function fetchSongLyrics(songData, server, songId) {
+        const inlineLrc = typeof songData?.lrcText === 'string' ? songData.lrcText.trim() : '';
+        if (inlineLrc) return inlineLrc;
+
+        const field = typeof songData?.lrc === 'string' ? songData.lrc.trim() : '';
+        if (field && !/^https?:\/\//i.test(field)) return field;
+
+        const urls = [];
+        if (field) urls.push(field);
+        if (songId) {
+            const safeSrv = resolveServer(server);
+            for (const base of PARSE_PROVIDERS) {
+                const sep = base.includes('?') ? '&' : '?';
+                urls.push(`${base}${sep}server=${safeSrv}&type=lrc&id=${encodeURIComponent(songId)}`);
+            }
+        }
+
+        for (const url of urls) {
             try {
-                const text = (await fetchTextWithTimeout(url, 4500)).trim();
-                if (text && !text.startsWith('{') && !text.startsWith('<')) return text;
+                const txt = (await fetchText(url, 4500)).trim();
+                if (!txt) continue;
+                if (txt.startsWith('{') || txt.startsWith('[')) {
+                    const parsed = JSON.parse(txt);
+                    const extracted = parsed?.lrc || parsed?.lyric || parsed?.data?.lrc || '';
+                    if (typeof extracted === 'string' && extracted.trim()) return extracted.trim();
+                } else {
+                    return txt;
+                }
             } catch (_) {}
         }
         return '';
     }
 
-    async function fetchParsedSong(server, songId, startIndex = 0, songUrl = '') {
-        if (!songId && !songUrl) return null;
-        const safeServer = resolveSafeMusicServer(server);
-        let metadataFallback = null;
-        for (let i = startIndex; i < METING_PROVIDERS.length; i++) {
-            const provider = METING_PROVIDERS[i];
-            if (safeServer === 'bilibili' && provider.includes('injahow.cn')) continue;
-            const sep = provider.includes('?') ? '&' : '?';
-            let requestUrl = '';
-            if (songId) {
-                requestUrl = `${provider}${sep}server=${encodeURIComponent(safeServer)}&type=song&id=${encodeURIComponent(songId)}`;
-            } else if (provider.includes('action=parse') && songUrl) {
-                requestUrl = `${provider}${sep}server=${encodeURIComponent(safeServer)}&url=${encodeURIComponent(songUrl)}`;
+    function buildParseEndpointUrl(base, server, songId) {
+        const sep = base.includes('?') ? '&' : '?';
+        return `${base}${sep}server=${resolveServer(server)}&type=song&id=${encodeURIComponent(songId)}`;
+    }
+
+    function normalizeParseResult(raw) {
+        const item = Array.isArray(raw)
+            ? raw[0]
+            : (raw?.song || (Array.isArray(raw?.data) ? raw.data[0] : (raw?.data || raw)));
+        if (!item || typeof item !== 'object') return null;
+        return {
+            title: item.name || item.title || '',
+            artist: item.artist || item.author || '',
+            cover: item.pic || item.cover || '',
+            audioUrl: item.url || item.audioUrl || '',
+            lrc: item.lrc || '',
+            lrcText: item.lrcText || '',
+            resolvedId: item.songId || item.id || '',
+            resolvedServer: item.server || '',
+        };
+    }
+
+    async function resolvePlayableSong(server, songId, startIdx = 0, rawUrl = '') {
+        for (let i = startIdx; i < PARSE_PROVIDERS.length; i++) {
+            const base = PARSE_PROVIDERS[i];
+            if (!songId && i > 0) continue;
+            let reqUrl = '';
+            if (base.includes('action=parse')) {
+                const qs = [];
+                if (server) qs.push(`server=${encodeURIComponent(resolveServer(server))}`);
+                if (songId) qs.push(`id=${encodeURIComponent(songId)}`);
+                if (rawUrl) qs.push(`url=${encodeURIComponent(rawUrl)}`);
+                reqUrl = `${base}&type=song&${qs.join('&')}`;
             } else {
-                continue;
+                reqUrl = buildParseEndpointUrl(base, server, songId);
             }
             try {
-                const payload = await fetchJsonWithTimeout(requestUrl, 6000);
-                const list = Array.isArray(payload)
-                    ? payload
-                    : (Array.isArray(payload?.data) ? payload.data : (payload?.song ? [payload.song] : []));
-                const songData = list[0];
-                if (!songData) continue;
-                const directUrl = songData.url || '';
-                const resolvedId = payload?.songId || songId;
-                const directTypeUrl = (provider.includes('action=parse') || provider.includes('api.blym.top/meting') || !resolvedId)
-                    ? ''
-                    : `${provider}${sep}server=${encodeURIComponent(safeServer)}&type=url&id=${encodeURIComponent(resolvedId)}`;
-                if (directUrl) {
+                const json = await fetchJson(reqUrl, 6000);
+                const normalized = normalizeParseResult(json);
+                if (normalized?.audioUrl) {
                     return {
-                        songData,
-                        audioUrl: directUrl,
+                        songData: normalized,
+                        audioUrl: normalized.audioUrl,
                         providerIndex: i,
-                        resolvedId,
-                        resolvedServer: payload?.server || safeServer,
+                        resolvedId: normalized.resolvedId || songId,
+                        resolvedServer: normalized.resolvedServer || server,
                     };
-                }
-                if (!metadataFallback && (songData.title || songData.name) && directTypeUrl) {
-                    metadataFallback = { songData, audioUrl: directTypeUrl, providerIndex: i };
                 }
             } catch (_) {}
         }
-        return metadataFallback;
+        return null;
     }
 
-    function emitMusicState(player, extra = {}) {
-        if (!player) return;
-        const detail = {
-            title: (player.titleEl?.textContent || '').trim() || '每日音乐',
-            artist: (player.artistEl?.textContent || '').trim() || '网易云音乐',
-            cover: player.coverEl?.src || DEFAULT_COVER,
-            isPlaying: Boolean(player.isPlaying),
-            togetherConnected: Boolean(window.listenTogether?.isConnected),
-            ...extra,
-        };
-        window.__blymMusicState = detail;
-        try {
-            window.dispatchEvent(new CustomEvent('blym:music-state', { detail }));
-        } catch (_) {}
-    }
+    class ListenTogetherClient {
+        constructor(panel) {
+            this.panel = panel;
+            this.wsUrl = 'wss://163.blym.top';
+            this.ws = null;
+            this.isConnected = false;
+            this.isManualDisconnect = false;
+            this.reconnectTimer = null;
+            this.localSyncTimer = null;
+            this.lastData = null;
+            this.progressAnchor = { currentTime: 0, timestamp: 0 };
+            this.currentSongId = null;
+            this.userInteracted = false;
+            this.userPaused = false;
+            this.lastClickMs = 0;
 
-    function applySongMetadata(player, songData, fallbackSong = null) {
-        if (!player || !songData) return;
-        if (player.titleEl) {
-            player.titleEl.textContent = songData.title || songData.name || fallbackSong?.title || '未知歌曲';
+            this.bindAudioSync();
         }
-        let artistText = songData.author || songData.artist || '';
-        if (Array.isArray(artistText)) artistText = artistText.join('/');
-        if (player.artistEl) {
-            player.artistEl.textContent = artistText || '未知艺术家';
-        }
-        if (player.coverEl) {
-            player.coverEl.onerror = () => {
-                if (player.coverEl && player.coverEl.src !== DEFAULT_COVER) {
-                    player.coverEl.src = DEFAULT_COVER;
+
+        bindAudioSync() {
+            const audio = this.panel?.audio;
+            if (!audio || audio.dataset.bmpTogetherBound === '1') return;
+            audio.dataset.bmpTogetherBound = '1';
+
+            audio.addEventListener('ended', () => {
+                this.userInteracted = false;
+                this.userPaused = false;
+            });
+            audio.addEventListener('play', () => {
+                if (this.isConnected) {
+                    this.userInteracted = true;
+                    this.userPaused = false;
                 }
-            };
-            player.coverEl.src = songData.pic || DEFAULT_COVER;
+            });
+            audio.addEventListener('pause', () => {
+                if (this.isConnected) {
+                    this.userInteracted = true;
+                    this.userPaused = true;
+                    this.snapToServerTime();
+                }
+            });
         }
-        emitMusicState(player);
+
+        snapToServerTime() {
+            const audio = this.panel?.audio;
+            const prog = this.lastData?.playing?.progress;
+            if (!audio || !prog || !audio.src) return;
+            const elapsed = Date.now() - this.progressAnchor.timestamp;
+            audio.currentTime = Math.max(0, ((prog.currentTime || 0) + elapsed) / 1000);
+        }
+
+        toggleConnection() {
+            const now = Date.now();
+            if (now - this.lastClickMs < 300) return;
+            this.lastClickMs = now;
+            if (this.isConnected) this.disconnect();
+            else this.connect();
+        }
+
+        setStatusUI(state, text) {
+            const btn = this.panel.els.togetherBtn;
+            const banner = this.panel.els.togetherBanner;
+            const dot = this.panel.els.togetherDot;
+            const statusText = this.panel.els.togetherStatus;
+
+            if (btn) {
+                btn.classList.toggle('is-connecting', state === 'connecting');
+                btn.classList.toggle('is-connected', state === 'connected');
+                btn.setAttribute('aria-pressed', state === 'connected' ? 'true' : 'false');
+            }
+            if (banner) {
+                banner.hidden = state === 'idle';
+            }
+            if (dot) {
+                dot.className = `bmp-together-dot ${state === 'idle' ? '' : state}`.trim();
+            }
+            if (statusText) {
+                statusText.textContent = text;
+            }
+        }
+
+        connect() {
+            this.isManualDisconnect = false;
+            if (this.reconnectTimer) {
+                clearTimeout(this.reconnectTimer);
+                this.reconnectTimer = null;
+            }
+            this.setStatusUI('connecting', '一起听：正在连接同步房...');
+
+            try {
+                this.ws = new WebSocket(this.wsUrl);
+            } catch (_) {
+                this.setStatusUI('error', '一起听：连接初始化失败');
+                this.scheduleReconnect();
+                return;
+            }
+
+            this.ws.onopen = () => {
+                this.isConnected = true;
+                this.setStatusUI('connected', '一起听：已连接 · 实时同步中');
+                this.panel.setProgressLocked(true);
+                this.panel.setSourceLabel('一起听 · 实时同步');
+                this.panel.emitState({ togetherConnected: true });
+                window.showToast?.('已成功连接一起听同步服务');
+                try { this.ws.send(JSON.stringify({ type: 'get' })); } catch (_) {}
+                this.startSyncLoop();
+            };
+
+            this.ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    if (msg?.type === 'update' && msg.data) {
+                        this.lastData = msg.data;
+                        this.progressAnchor = {
+                            currentTime: msg.data.playing?.progress?.currentTime || 0,
+                            timestamp: Date.now(),
+                        };
+                        this.applyRoomPayload(msg.data);
+                    }
+                } catch (_) {}
+            };
+
+            this.ws.onclose = () => {
+                if (this.isManualDisconnect) return;
+                this.isConnected = false;
+                this.panel.setProgressLocked(false);
+                this.setStatusUI('error', '一起听：连接已断开，等待重连');
+                this.panel.emitState({ togetherConnected: false });
+                this.scheduleReconnect();
+            };
+
+            this.ws.onerror = () => {
+                if (this.isManualDisconnect) return;
+                this.setStatusUI('error', '一起听：无法访问同步服务器');
+                try { this.ws?.close(); } catch (_) {}
+            };
+        }
+
+        async loadRoomTrack(song) {
+            const songId = song?.id || song?.songId;
+            if (!songId) return;
+            const server = song.server || 'netease';
+            try {
+                const resolved = await resolvePlayableSong(server, songId);
+                if (!resolved?.songData || !resolved.audioUrl) return;
+                this.currentSongId = songId;
+                this.panel.applyMetadata(resolved.songData, song);
+                this.panel.audio.src = resolved.audioUrl;
+                this.panel.audio.load();
+                this.panel.audio.addEventListener('loadedmetadata', () => {
+                    const serverMs = this.lastData?.playing?.progress?.currentTime;
+                    if (serverMs) this.panel.audio.currentTime = serverMs / 1000;
+                    if (this.lastData?.playing?.isPlaying || this.panel.isPlaying) {
+                        this.panel.play();
+                    }
+                }, { once: true });
+            } catch (_) {}
+        }
+
+        applyRoomPayload(data) {
+            if (!data?.playing) return;
+            const { song, progress, lyrics, currentLyric } = data.playing;
+            if (song?.id && song.id !== this.currentSongId) {
+                this.loadRoomTrack(song);
+            }
+            if (progress && this.panel.audio?.src) {
+                const elapsed = Date.now() - this.progressAnchor.timestamp;
+                const serverMs = (progress.currentTime || 0) + elapsed;
+                const localMs = this.panel.audio.currentTime * 1000;
+                const userActive = this.userInteracted && !this.userPaused;
+                if (!userActive || Math.abs(serverMs - localMs) >= 3000) {
+                    this.panel.audio.currentTime = Math.max(0, serverMs / 1000);
+                }
+            }
+            const nowMs = (progress?.currentTime || 0) + (Date.now() - this.progressAnchor.timestamp);
+            this.panel.renderSharedLyrics(lyrics, nowMs, currentLyric);
+        }
+
+        startSyncLoop() {
+            if (this.localSyncTimer) clearInterval(this.localSyncTimer);
+            this.localSyncTimer = setInterval(() => {
+                if (!this.lastData?.playing) return;
+                const { progress, isPlaying, lyrics, currentLyric } = this.lastData.playing;
+                if (progress && this.panel.audio?.src) {
+                    const serverMs = (progress.currentTime || 0) + (Date.now() - this.progressAnchor.timestamp);
+                    const userActive = this.userInteracted && !this.userPaused;
+                    if (!userActive || Math.abs(serverMs - this.panel.audio.currentTime * 1000) >= 3000) {
+                        this.panel.audio.currentTime = Math.max(0, serverMs / 1000);
+                    }
+                }
+                if (isPlaying && lyrics?.parsed?.length > 0) {
+                    const nowMs = (progress?.currentTime || 0) + (Date.now() - this.progressAnchor.timestamp);
+                    this.panel.renderSharedLyrics(lyrics, nowMs, currentLyric);
+                }
+            }, 500);
+        }
+
+        scheduleReconnect() {
+            if (this.isManualDisconnect) return;
+            if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = setTimeout(() => {
+                if (!this.isConnected && !this.isManualDisconnect && this.panel.isPlaying) {
+                    this.connect();
+                }
+            }, 3000);
+        }
+
+        disconnect() {
+            this.isManualDisconnect = true;
+            if (this.reconnectTimer) {
+                clearTimeout(this.reconnectTimer);
+                this.reconnectTimer = null;
+            }
+            if (this.localSyncTimer) {
+                clearInterval(this.localSyncTimer);
+                this.localSyncTimer = null;
+            }
+            if (this.ws) {
+                try { this.ws.close(); } catch (_) {}
+                this.ws = null;
+            }
+            this.isConnected = false;
+            this.currentSongId = null;
+            this.userInteracted = false;
+            this.userPaused = false;
+            this.panel.setProgressLocked(false);
+            this.setStatusUI('idle', '一起听：未连接');
+            this.panel.setSourceLabel(this.panel.isPlaying ? '今日音乐 · 播放中' : '今日音乐 · 推荐');
+            this.panel.emitState({ togetherConnected: false });
+            if (this.panel.dailySong) {
+                this.panel.loadSong(this.panel.dailySong);
+            }
+        }
     }
 
-    class MusicPlayer {
+    class BlogMusicController {
         constructor() {
             this.audio = document.getElementById('musicAudio');
-            this.player = document.getElementById('musicPlayer');
-            this.toggle = document.getElementById('musicToggle');
-            this.playBtn = document.getElementById('musicPlayBtn');
-            this.playIcon = document.getElementById('playIcon');
-            this.coverTrigger = document.getElementById('musicCoverTrigger');
-            this.coverPlayIcon = document.getElementById('coverPlayIcon');
-            this.sourceLabelEl = document.getElementById('musicSourceLabel');
-            this.volumeBtn = document.getElementById('musicVolumeBtn');
-            this.volumeIcon = document.getElementById('volumeIcon');
-            this.volumeSlider = document.getElementById('musicVolumeSlider');
-            this.volumeFill = document.getElementById('musicVolumeFill');
-            this.currentTimeEl = document.getElementById('musicCurrentTime');
-            this.durationEl = document.getElementById('musicDuration');
-            this.progressBar = document.querySelector('.music-progress-bar');
-            this.progressFill = document.getElementById('musicProgressFill');
-            this.coverEl = document.getElementById('musicCover');
-            this.titleEl = document.getElementById('musicTitle');
-            this.artistEl = document.getElementById('musicArtist');
-            this.closeBtn = document.getElementById('musicCloseBtn');
-
-            this.lyricsSection = document.getElementById('togetherLyricsSection');
-            this.currentLyricText = document.getElementById('togetherCurrentLyricText');
-            this.lyricsList = document.getElementById('togetherLyricsList');
-            this.lyricsToggleBtn = document.getElementById('lyricsToggleBtn');
-
+            this.els = {};
             this.isPlaying = false;
             this.isMuted = false;
             this.volume = 0.25;
             this.dailySong = null;
-            this.currentSongId = null;
-            this.currentServer = 'netease';
-            this.lastToggleTime = 0;
-
+            this.currentSong = null;
+            this.currentMeta = null;
+            this.providerIndex = 0;
             this.lyricLines = [];
             this.activeLyricIndex = -1;
-            this.lyricsExpanded = true;
-            this._lyricsRenderKey = '';
-            this._lyricRequestToken = 0;
-            this._songLoadToken = 0;
+            this.lyricsRenderKey = '';
+            this.lyricToken = 0;
+            this.songToken = 0;
+            this.userLyricPref = this.readLyricPreference();
+            this.lyricsExpanded = false;
+            this.lastStateMeta = { title: '', artist: '', cover: DEFAULT_COVER };
+            this.together = null;
 
-            if (!this.player || !this.audio) return;
-            this.init();
+            if (!this.audio) return;
+            this.bindAudioEvents();
+            this.bindGlobalKeyboard();
+            this.loadSavedVolume();
+            this.refreshBindings();
+            this.together = new ListenTogetherClient(this);
+            this.loadDailyMusic();
         }
 
-        async init() {
-            this.bindEvents();
-            this.syncLyricsDrawerState();
-            this.loadVolume();
-            if (window.Icon && typeof window.Icon.replace === 'function') {
-                window.Icon.replace();
-            }
-            await this.loadDailyMusic();
+        readLyricPreference() {
+            try {
+                const val = sessionStorage.getItem(LYRICS_PREF_KEY);
+                if (val === '1') return true;
+                if (val === '0') return false;
+            } catch (_) {}
+            return null;
         }
 
-        bindEvents() {
-            this.closeBtn?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.closePlayer();
-            });
-            this.playBtn?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.togglePlay();
-            });
-            this.coverTrigger?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.togglePlay();
-            });
-            this.lyricsToggleBtn?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.toggleLyrics();
-            });
-            this.volumeBtn?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.toggleMute();
-            });
+        queryPanelElements() {
+            const root = document.getElementById('blogMusicPanel');
+            return {
+                root,
+                sourceLabel: document.getElementById('bmpSourceLabel'),
+                togetherBtn: document.getElementById('bmpTogetherBtn'),
+                coverBtn: document.getElementById('bmpCoverBtn'),
+                coverImg: document.getElementById('bmpCoverImg'),
+                coverOverlayIcon: document.getElementById('bmpCoverOverlayIcon'),
+                title: document.getElementById('bmpTitle'),
+                artist: document.getElementById('bmpArtist'),
+                playBtn: document.getElementById('bmpPlayBtn'),
+                playIcon: document.getElementById('bmpPlayIcon'),
+                progressTrack: document.getElementById('bmpProgressTrack'),
+                progressFill: document.getElementById('bmpProgressFill'),
+                currentTime: document.getElementById('bmpCurrentTime'),
+                duration: document.getElementById('bmpDuration'),
+                syncHint: document.getElementById('bmpProgressSyncHint'),
+                muteBtn: document.getElementById('bmpMuteBtn'),
+                volumeIcon: document.getElementById('bmpVolumeIcon'),
+                volumeTrack: document.getElementById('bmpVolumeTrack'),
+                volumeFill: document.getElementById('bmpVolumeFill'),
+                volumePct: document.getElementById('bmpVolumePct'),
+                lyricsToggleBtn: document.getElementById('bmpLyricsToggleBtn'),
+                lyricsToggleLabel: document.getElementById('bmpLyricsToggleLabel'),
+                togetherBanner: document.getElementById('bmpTogetherBanner'),
+                togetherDot: document.getElementById('bmpTogetherDot'),
+                togetherStatus: document.getElementById('bmpTogetherStatus'),
+                currentLyricText: document.getElementById('bmpCurrentLyricText'),
+                lyricsViewport: document.getElementById('bmpLyricsViewport'),
+                lyricsList: document.getElementById('bmpLyricsList'),
+            };
+        }
 
-            if (this.progressBar) {
-                let isDragging = false;
-                const handleSeek = (clientX) => {
-                    if (!this.audio || !this.audio.duration || Number.isNaN(this.audio.duration)) return;
-                    const rect = this.progressBar.getBoundingClientRect();
-                    if (rect.width <= 0) return;
-                    const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-                    if (this.progressFill) this.progressFill.style.setProperty('--progress-pct', `${percent * 100}%`);
-                    const time = percent * this.audio.duration;
-                    if (this.currentTimeEl) this.currentTimeEl.textContent = this.formatTime(time);
-                    return time;
-                };
-                const applySeekTime = (time) => {
-                    if (time === undefined || Number.isNaN(time)) return;
-                    this.audio.currentTime = time;
-                    this.syncDailyLyricsByTime(time * 1000);
-                };
-                this.progressBar.addEventListener('mousedown', (e) => {
-                    if (window.listenTogether?.isConnected) return;
-                    isDragging = true;
-                    applySeekTime(handleSeek(e.clientX));
-                });
-                document.addEventListener('mousemove', (e) => { if (isDragging) handleSeek(e.clientX); });
-                document.addEventListener('mouseup', (e) => {
-                    if (!isDragging) return;
-                    isDragging = false;
-                    applySeekTime(handleSeek(e.clientX));
-                });
-                this.progressBar.addEventListener('touchstart', (e) => {
-                    if (window.listenTogether?.isConnected) return;
-                    if (e.touches?.[0]) { isDragging = true; applySeekTime(handleSeek(e.touches[0].clientX)); }
-                }, { passive: true });
-                document.addEventListener('touchmove', (e) => {
-                    if (isDragging && e.touches?.[0]) handleSeek(e.touches[0].clientX);
-                }, { passive: true });
-                document.addEventListener('touchend', (e) => {
-                    if (!isDragging) return;
-                    isDragging = false;
-                    if (e.changedTouches?.[0]) applySeekTime(handleSeek(e.changedTouches[0].clientX));
-                });
+        refreshBindings() {
+            this.els = this.queryPanelElements();
+            const { root } = this.els;
+            if (!root) return false;
+
+            if (root.dataset.bmpBound !== '1') {
+                root.dataset.bmpBound = '1';
+                this.bindPanelControls();
             }
-
-            if (this.volumeSlider) {
-                let isVolDragging = false;
-                const handleVolumeSlide = (clientX) => {
-                    const rect = this.volumeSlider.getBoundingClientRect();
-                    if (rect.width <= 0) return;
-                    const percent = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-                    this.volume = percent;
-                    this.isMuted = (this.volume === 0);
-                    this.audio.muted = this.isMuted;
-                    this.audio.volume = this.volume;
-                    this.updateVolumeUI();
-                    this.saveVolume();
-                };
-                this.volumeSlider.addEventListener('mousedown', (e) => {
-                    isVolDragging = true;
-                    handleVolumeSlide(e.clientX);
-                });
-                document.addEventListener('mousemove', (e) => { if (isVolDragging) handleVolumeSlide(e.clientX); });
-                document.addEventListener('mouseup', () => { isVolDragging = false; });
-                this.volumeSlider.addEventListener('click', (e) => handleVolumeSlide(e.clientX));
-                this.volumeSlider.addEventListener('touchstart', (e) => {
-                    if (e.touches?.[0]) { isVolDragging = true; handleVolumeSlide(e.touches[0].clientX); }
-                }, { passive: true });
-                document.addEventListener('touchmove', (e) => {
-                    if (isVolDragging && e.touches?.[0]) handleVolumeSlide(e.touches[0].clientX);
-                }, { passive: true });
-                document.addEventListener('touchend', () => { isVolDragging = false; });
+            this.syncDisplayMode();
+            this.syncPlayStateUI();
+            this.updateVolumeUI();
+            this.updateProgressUI();
+            if (this.lastStateMeta.title) {
+                if (this.els.title) this.els.title.textContent = this.lastStateMeta.title;
+                if (this.els.artist) this.els.artist.textContent = this.lastStateMeta.artist || '网易云音乐';
+                if (this.els.coverImg && this.lastStateMeta.cover) this.els.coverImg.src = this.lastStateMeta.cover;
             }
+            return true;
+        }
 
-            this.audio.addEventListener('timeupdate', () => this.updateProgress());
-            this.audio.addEventListener('loadedmetadata', () => this.updateDuration());
-            this.audio.addEventListener('ended', () => this.onMusicEnded());
-            this.audio.addEventListener('error', () => this.handleError());
+        syncDisplayMode() {
+            const drawer = document.getElementById('leftFuncDrawer');
+            const isDrawerMode = Boolean(drawer?.classList.contains('is-drawer-mode'));
+            if (this.userLyricPref !== null) {
+                this.lyricsExpanded = this.userLyricPref;
+            } else {
+                this.lyricsExpanded = isDrawerMode;
+            }
+            this.applyLyricsVisibility();
+        }
+
+        applyLyricsVisibility() {
+            const expanded = Boolean(this.lyricsExpanded);
+            if (this.els.lyricsViewport) {
+                this.els.lyricsViewport.hidden = !expanded;
+            }
+            if (this.els.lyricsToggleBtn) {
+                this.els.lyricsToggleBtn.setAttribute('aria-expanded', String(expanded));
+            }
+            if (this.els.lyricsToggleLabel) {
+                this.els.lyricsToggleLabel.textContent = expanded ? '收起' : '歌词';
+            }
+            if (expanded) {
+                requestAnimationFrame(() => this.scrollActiveLyricIntoView());
+            }
+        }
+
+        bindAudioEvents() {
+            this.audio.addEventListener('timeupdate', () => this.updateProgressUI());
+            this.audio.addEventListener('loadedmetadata', () => this.updateDurationUI());
+            this.audio.addEventListener('ended', () => this.pause());
+            this.audio.addEventListener('error', () => this.handleAudioError());
 
             window.addEventListener('blym:audio-play', (e) => {
-                if (e?.detail?.source !== 'floating-music-player' && this.isPlaying) {
+                if (e?.detail?.source !== 'sidebar-music-panel' && this.isPlaying) {
                     this.pause();
                 }
             });
-
-            document.addEventListener('keydown', (e) => this.handleKeyboard(e));
-            document.addEventListener('click', (e) => this.handleOutsideClick(e));
-        }
-
-        setSourceLabel(label) {
-            if (this.sourceLabelEl && label) this.sourceLabelEl.textContent = label;
-        }
-
-        syncLyricsDrawerState() {
-            const expanded = Boolean(this.lyricsExpanded);
-            this.lyricsList?.classList.toggle('expanded', expanded);
-            if (this.lyricsToggleBtn) {
-                this.lyricsToggleBtn.textContent = expanded ? '收起' : '展开';
-                this.lyricsToggleBtn.setAttribute('aria-expanded', String(expanded));
-            }
-        }
-
-        toggleLyrics() {
-            this.lyricsExpanded = !this.lyricsExpanded;
-            this.syncLyricsDrawerState();
-            if (this.lyricsExpanded) this.scrollActiveLyricIntoView();
-        }
-
-        scrollActiveLyricIntoView() {
-            if (!this.lyricsExpanded || !this.lyricsList || this.activeLyricIndex < 0) return;
-            const activeEl = this.lyricsList.children[this.activeLyricIndex];
-            if (!activeEl || this.lyricsList.clientHeight <= 0) return;
-            const listRect = this.lyricsList.getBoundingClientRect();
-            const activeRect = activeEl.getBoundingClientRect();
-            const targetScroll = this.lyricsList.scrollTop + (activeRect.top - listRect.top) - (listRect.height / 2 - activeRect.height / 2);
-            this.lyricsList.scrollTop = Math.max(0, targetScroll);
-        }
-
-        clearLyrics() {
-            this.lyricLines = [];
-            this.activeLyricIndex = -1;
-            this._lyricsRenderKey = '';
-            if (this.currentLyricText) this.currentLyricText.textContent = '纯音乐，请欣赏';
-            this.lyricsList?.replaceChildren();
-            this.lyricsSection?.classList.remove('visible');
-        }
-
-        async loadDailyLyrics(songData, server, songId) {
-            const token = ++this._lyricRequestToken;
-            this.clearLyrics();
-            const rawLrc = await fetchLyricsText(songData, server, songId);
-            if (token !== this._lyricRequestToken || window.listenTogether?.isConnected) return;
-            const lines = parseLrcText(rawLrc);
-            if (lines.length > 0) {
-                this.lyricLines = lines;
-                this.renderLyricLines(lines, { interactive: true, renderKey: `daily:${server}:${songId}:${lines.length}` });
-                this.lyricsSection?.classList.add('visible');
-                this.syncLyricsDrawerState();
-                this.syncDailyLyricsByTime((this.audio?.currentTime || 0) * 1000);
-                return;
-            }
-            const fallbackPlain = rawLrc && !rawLrc.startsWith('{') ? rawLrc.substring(0, 300).trim() : '';
-            if (this.currentLyricText) this.currentLyricText.textContent = fallbackPlain || '纯音乐，请欣赏';
-            if (this.lyricsList) {
-                const p = document.createElement('p');
-                p.className = 'lyric-line';
-                p.textContent = fallbackPlain || '纯音乐，请欣赏';
-                this.lyricsList.replaceChildren(p);
-            }
-            this.lyricsSection?.classList.add('visible');
-            this.syncLyricsDrawerState();
-        }
-
-        renderLyricLines(lines, { interactive = false, renderKey = '' } = {}) {
-            if (!this.lyricsList) return;
-            if (!renderKey || renderKey !== this._lyricsRenderKey) {
-                this._lyricsRenderKey = renderKey;
-                this.activeLyricIndex = -1;
-                const fragment = document.createDocumentFragment();
-                lines.forEach((line, index) => {
-                    const el = document.createElement(interactive ? 'button' : 'p');
-                    if (interactive) {
-                        el.type = 'button';
-                        el.addEventListener('click', (e) => {
-                            e.stopPropagation();
-                            this.seekToLyricTime(line.time);
-                        });
-                    }
-                    el.className = 'lyric-line';
-                    el.dataset.lyricIndex = String(index);
-                    el.textContent = line.text || '';
-                    fragment.appendChild(el);
-                });
-                this.lyricsList.replaceChildren(fragment);
-            }
-        }
-
-        setActiveLyricIndex(lines, activeIndex, overrideCurrentText = '') {
-            if (!lines || !lines.length) return;
-            const nextText = overrideCurrentText || (activeIndex >= 0 ? lines[activeIndex]?.text : lines[0]?.text) || '纯音乐，请欣赏';
-            if (this.currentLyricText && this.currentLyricText.textContent !== nextText) {
-                this.currentLyricText.textContent = nextText;
-            }
-            if (!this.lyricsList || activeIndex === this.activeLyricIndex) return;
-            if (this.activeLyricIndex >= 0) {
-                const prevEl = this.lyricsList.children[this.activeLyricIndex];
-                prevEl?.classList.remove('active');
-                prevEl?.removeAttribute('aria-current');
-            }
-            this.activeLyricIndex = activeIndex;
-            if (activeIndex >= 0) {
-                const activeEl = this.lyricsList.children[activeIndex];
-                if (activeEl) {
-                    activeEl.classList.add('active');
-                    activeEl.setAttribute('aria-current', 'true');
-                    this.scrollActiveLyricIntoView();
+            document.addEventListener('visibilitychange', () => {
+                if (
+                    document.visibilityState === 'visible' &&
+                    this.together?.isConnected &&
+                    this.together.ws?.readyState !== WebSocket.OPEN
+                ) {
+                    this.together.connect();
                 }
+            });
+        }
+
+        bindPanelControls() {
+            this.els.playBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.togglePlay();
+            });
+            this.els.coverBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.togglePlay();
+            });
+            this.els.togetherBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.together?.toggleConnection();
+            });
+            this.els.muteBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.toggleMute();
+            });
+            this.els.lyricsToggleBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.lyricsExpanded = !this.lyricsExpanded;
+                this.userLyricPref = this.lyricsExpanded;
+                try { sessionStorage.setItem(LYRICS_PREF_KEY, this.lyricsExpanded ? '1' : '0'); } catch (_) {}
+                this.applyLyricsVisibility();
+            });
+
+            this.bindProgressSlider();
+            this.bindVolumeSlider();
+        }
+
+        bindProgressSlider() {
+            const track = this.els.progressTrack;
+            if (!track) return;
+            let dragging = false;
+
+            const calcTargetSec = (clientX) => {
+                const dur = this.audio?.duration;
+                if (!dur || Number.isNaN(dur)) return undefined;
+                const rect = track.getBoundingClientRect();
+                if (rect.width <= 0) return undefined;
+                const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                this.els.root?.style.setProperty('--bmp-progress', `${pct * 100}%`);
+                if (this.els.currentTime) this.els.currentTime.textContent = this.formatTime(pct * dur);
+                return pct * dur;
+            };
+
+            const commitSeek = (sec) => {
+                if (sec === undefined || Number.isNaN(sec)) return;
+                this.audio.currentTime = sec;
+                this.syncDailyLyricsByTime(sec * 1000);
+            };
+
+            track.addEventListener('mousedown', (e) => {
+                if (this.together?.isConnected) return;
+                dragging = true;
+                track.classList.add('is-dragging');
+                commitSeek(calcTargetSec(e.clientX));
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (dragging) calcTargetSec(e.clientX);
+            });
+            document.addEventListener('mouseup', (e) => {
+                if (!dragging) return;
+                dragging = false;
+                track.classList.remove('is-dragging');
+                commitSeek(calcTargetSec(e.clientX));
+            });
+
+            track.addEventListener('touchstart', (e) => {
+                if (this.together?.isConnected || !e.touches?.[0]) return;
+                dragging = true;
+                track.classList.add('is-dragging');
+                commitSeek(calcTargetSec(e.touches[0].clientX));
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (dragging && e.touches?.[0]) calcTargetSec(e.touches[0].clientX);
+            }, { passive: true });
+            document.addEventListener('touchend', (e) => {
+                if (!dragging) return;
+                dragging = false;
+                track.classList.remove('is-dragging');
+                if (e.changedTouches?.[0]) commitSeek(calcTargetSec(e.changedTouches[0].clientX));
+            });
+
+            track.addEventListener('keydown', (e) => {
+                if (this.together?.isConnected || !this.audio?.duration) return;
+                if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    commitSeek(Math.min(this.audio.duration, this.audio.currentTime + 5));
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    commitSeek(Math.max(0, this.audio.currentTime - 5));
+                }
+            });
+        }
+
+        bindVolumeSlider() {
+            const track = this.els.volumeTrack;
+            if (!track) return;
+            let dragging = false;
+
+            const applyVolumePct = (pct) => {
+                this.volume = Math.max(0, Math.min(1, pct));
+                this.isMuted = this.volume === 0;
+                this.audio.muted = this.isMuted;
+                this.audio.volume = this.volume;
+                this.updateVolumeUI();
+                this.saveVolume();
+            };
+
+            const slideFromX = (clientX) => {
+                const rect = track.getBoundingClientRect();
+                if (rect.width <= 0) return;
+                applyVolumePct((clientX - rect.left) / rect.width);
+            };
+
+            track.addEventListener('mousedown', (e) => {
+                dragging = true;
+                slideFromX(e.clientX);
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (dragging) slideFromX(e.clientX);
+            });
+            document.addEventListener('mouseup', () => { dragging = false; });
+            track.addEventListener('click', (e) => slideFromX(e.clientX));
+            track.addEventListener('touchstart', (e) => {
+                if (e.touches?.[0]) { dragging = true; slideFromX(e.touches[0].clientX); }
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (dragging && e.touches?.[0]) slideFromX(e.touches[0].clientX);
+            }, { passive: true });
+            document.addEventListener('touchend', () => { dragging = false; });
+
+            track.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    applyVolumePct(this.volume + 0.05);
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    applyVolumePct(this.volume - 0.05);
+                }
+            });
+        }
+
+        bindGlobalKeyboard() {
+            document.addEventListener('keydown', (e) => {
+                if (e.target.closest('input, textarea, select, button, a, [role="slider"]')) return;
+                const drawer = document.getElementById('leftFuncDrawer');
+                const panelFocused = Boolean(e.target.closest?.('#blogMusicPanel'));
+                const drawerMusicOpen = Boolean(drawer?.classList.contains('is-open') && drawer.getAttribute('data-active-tab') === 'music');
+                if (!panelFocused && !drawerMusicOpen) return;
+
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    this.togglePlay();
+                } else if (e.code === 'KeyM') {
+                    e.preventDefault();
+                    this.toggleMute();
+                }
+            });
+        }
+
+        setSourceLabel(text) {
+            if (this.els.sourceLabel && text) {
+                this.els.sourceLabel.textContent = text;
             }
         }
 
-        syncDailyLyricsByTime(currentMs) {
-            if (window.listenTogether?.isConnected || !this.lyricLines.length) return;
-            let activeIndex = -1;
-            for (let i = 0; i < this.lyricLines.length; i++) {
-                if (this.lyricLines[i].time <= currentMs + 120) activeIndex = i;
-                else break;
-            }
-            this.setActiveLyricIndex(this.lyricLines, activeIndex);
+        setProgressLocked(locked) {
+            this.els.progressTrack?.classList.toggle('is-locked', Boolean(locked));
+            if (this.els.syncHint) this.els.syncHint.hidden = !locked;
         }
 
-        seekToLyricTime(timeMs) {
-            if (window.listenTogether?.isConnected || !this.audio?.src) return;
-            const targetSec = Math.max(0, timeMs / 1000);
-            if (!Number.isNaN(this.audio.duration) && this.audio.duration > 0) {
-                this.audio.currentTime = Math.min(this.audio.duration, targetSec);
-            } else {
-                this.audio.currentTime = targetSec;
+        applyMetadata(songData, fallbackSong = null) {
+            const title = songData?.title || fallbackSong?.title || '今日推荐音乐';
+            const artist = songData?.artist || fallbackSong?.artist || '未知艺术家';
+            const cover = songData?.cover || fallbackSong?.cover || DEFAULT_COVER;
+            this.lastStateMeta = { title, artist, cover };
+
+            if (this.els.title) this.els.title.textContent = title;
+            if (this.els.artist) this.els.artist.textContent = artist;
+            if (this.els.coverImg) {
+                this.els.coverImg.src = cover;
+                this.els.coverImg.alt = `${title} - ${artist}`;
             }
-            this.updateProgress();
+            this.emitState({ title, artist, cover });
         }
 
-        setSharedLyrics(lyrics, currentMs, currentLyric) {
-            this.lyricLines = [];
-            this.lyricsSection?.classList.add('visible');
-            const currentText = currentLyric?.text?.trim() || '';
-            if (lyrics?.available && lyrics.parsed?.length > 0) {
-                const key = `together:${lyrics.parsed.length}:${lyrics.parsed[0]?.text || ''}`;
-                this.renderLyricLines(lyrics.parsed, { interactive: false, renderKey: key });
-                let activeIndex = -1;
-                const currentLyricTime = currentLyric?.time;
-                for (let i = 0; i < lyrics.parsed.length; i++) {
-                    if (currentLyricTime !== undefined && lyrics.parsed[i].time === currentLyricTime) activeIndex = i;
-                    else if (currentLyricTime === undefined && lyrics.parsed[i].time <= currentMs) activeIndex = i;
-                }
-                this.setActiveLyricIndex(lyrics.parsed, activeIndex, currentText || '纯音乐，请欣赏');
-                return;
-            }
-            this._lyricsRenderKey = '';
-            this.activeLyricIndex = -1;
-            if (this.currentLyricText) this.currentLyricText.textContent = currentText || '纯音乐，请欣赏';
-            if (this.lyricsList) {
-                const p = document.createElement('p');
-                p.className = 'lyric-line';
-                p.textContent = lyrics?.raw ? lyrics.raw.substring(0, 300) : '纯音乐，请欣赏';
-                this.lyricsList.replaceChildren(p);
-            }
-        }
-
-        async loadDailyMusic(date = null) {
-            const targetDate = date || getLocalDateString();
-            let data = null;
-            for (let attempt = 0; attempt < MUSIC_API_ENDPOINTS.length; attempt++) {
-                const baseEndpoint = MUSIC_API_ENDPOINTS[attempt];
-                let apiUrl = `${baseEndpoint}?action=daily`;
-                if (date) apiUrl += `&date=${encodeURIComponent(date)}`;
-                try {
-                    data = await fetchJsonWithTimeout(apiUrl, 6000);
-                    if (data?.success && (data.song || data.songs?.length > 0)) break;
-                } catch (error) {
-                    if (attempt === 0 && (error?.status === 503 || error?.status === 502 || error?.status === 504)) {
-                        await sleep(350);
-                        try {
-                            data = await fetchJsonWithTimeout(`${apiUrl}&_t=${Date.now()}`, 6000);
-                            if (data?.success && (data.song || data.songs?.length > 0)) break;
-                        } catch (_) {}
-                    }
-                }
-            }
-
-            try {
-                const remoteSong = data?.success ? (data.song || data.songs?.[0] || null) : null;
-                if (remoteSong) {
-                    this.dailySong = remoteSong;
-                    writeDailyMusicCache(targetDate, remoteSong);
-                    await this.loadSong(remoteSong);
-                    return;
-                }
-                const cached = readDailyMusicCache(targetDate);
-                if (cached?.song) {
-                    this.dailySong = cached.song;
-                    await this.loadSong(cached.song);
-                    return;
-                }
-                this.loadDefaultMusic();
-            } catch (_) {
-                this.loadDefaultMusic();
-            }
+        emitState(extra = {}) {
+            const detail = {
+                isPlaying: Boolean(this.isPlaying),
+                togetherConnected: Boolean(this.together?.isConnected),
+                title: this.els.title?.textContent?.trim() || this.lastStateMeta.title || '每日推荐音乐',
+                artist: this.els.artist?.textContent?.trim() || this.lastStateMeta.artist || '网易云音乐',
+                cover: this.els.coverImg?.src || this.lastStateMeta.cover || DEFAULT_COVER,
+                ...extra,
+            };
+            window.__blymMusicState = detail;
+            window.dispatchEvent(new CustomEvent('blym:music-state', { detail }));
         }
 
         extractSongMeta(song) {
@@ -592,12 +782,12 @@
             if (server === 'bilibili' || /bilibili\.com|b23\.tv|\bBV1[a-zA-Z0-9]{9,}\b|\bav\d+\b|\bau\d+\b/i.test(url)) {
                 server = 'bilibili';
                 if (!songId) {
-                    const pageMatch = url.match(/(?:[?&#]p=|_p)(\d+)/i);
-                    const page = pageMatch ? Math.max(1, Number.parseInt(pageMatch[1], 10) || 1) : 1;
-                    const cleanUrl = url.replace(/_p\d+(?=$|[?&#])/i, '');
-                    const mAu = cleanUrl.match(/(?:\/audio\/au|\bau)(\d+)/i);
-                    const mBv = cleanUrl.match(/\b(BV1[a-zA-Z0-9]{9,})\b/);
-                    const mAv = cleanUrl.match(/\bav(\d+)\b/i);
+                    const pMatch = url.match(/(?:[?&#]p=|_p)(\d+)/i);
+                    const page = pMatch ? Math.max(1, Number.parseInt(pMatch[1], 10) || 1) : 1;
+                    const clean = url.replace(/_p\d+(?=$|[?&#])/i, '');
+                    const mAu = clean.match(/(?:\/audio\/au|\bau)(\d+)/i);
+                    const mBv = clean.match(/\b(BV1[a-zA-Z0-9]{9,})\b/);
+                    const mAv = clean.match(/\bav(\d+)\b/i);
                     if (mAu) songId = `au${mAu[1]}`;
                     else if (mBv) songId = page > 1 ? `${mBv[1]}_p${page}` : mBv[1];
                     else if (mAv) songId = page > 1 ? `av${mAv[1]}_p${page}` : `av${mAv[1]}`;
@@ -619,103 +809,237 @@
                     songId = m1?.[1] || m2?.[1] || (/^\d+$/.test(url) ? url : '');
                 }
             }
-            if (song.server === 'tencent' || song.server === 'netease' || song.server === 'bilibili') {
+            if (['netease', 'tencent', 'bilibili'].includes(song.server)) {
                 server = song.server;
             }
             return { server, songId, url };
         }
 
-        async loadSong(song, providerStartIndex = 0) {
-            const wasPlaying = this.isPlaying;
-            const loadToken = ++this._songLoadToken;
+        async loadDailyMusic(date = null) {
+            const targetDate = date || getLocalDateStr();
+            let data = null;
+
+            for (let attempt = 0; attempt < MUSIC_ENDPOINTS.length; attempt++) {
+                let apiUrl = `${MUSIC_ENDPOINTS[attempt]}?action=daily`;
+                if (date) apiUrl += `&date=${encodeURIComponent(date)}`;
+                try {
+                    data = await fetchJson(apiUrl, 6000);
+                    if (data?.success && (data.song || data.songs?.length > 0)) break;
+                } catch (err) {
+                    if (attempt === 0 && [502, 503, 504].includes(err?.status)) {
+                        await sleep(350);
+                        try {
+                            data = await fetchJson(`${apiUrl}&_t=${Date.now()}`, 6000);
+                            if (data?.success && (data.song || data.songs?.length > 0)) break;
+                        } catch (_) {}
+                    }
+                }
+            }
+
             try {
-                const meta = this.extractSongMeta(song);
-                if (!meta || (!meta.songId && !/^https?:\/\//i.test(meta.url || ''))) {
-                    this.showError('无效的音乐链接');
+                const remoteSong = data?.success ? (data.song || data.songs?.[0] || null) : null;
+                if (remoteSong) {
+                    this.dailySong = remoteSong;
+                    writeDailyCache(targetDate, remoteSong);
+                    await this.loadSong(remoteSong);
                     return;
                 }
-                this._currentSong = song;
-                this._currentMeta = meta;
-                this._providerIndex = providerStartIndex;
+                const cached = readDailyCache(targetDate);
+                if (cached?.song) {
+                    this.dailySong = cached.song;
+                    await this.loadSong(cached.song);
+                    return;
+                }
+                this.loadFallbackState();
+            } catch (_) {
+                this.loadFallbackState();
+            }
+        }
 
-                const resolved = await fetchParsedSong(meta.server, meta.songId, providerStartIndex, meta.url);
-                if (loadToken !== this._songLoadToken) return;
+        loadFallbackState() {
+            this.applyMetadata({ title: '每日精选音乐', artist: '点击「一起听」开启同步频道', cover: DEFAULT_COVER });
+            this.clearLyrics();
+        }
 
-                const resolvedId = resolved?.resolvedId || meta.songId;
-                const resolvedServer = resolved?.resolvedServer || meta.server;
+        async loadSong(song, startProvider = 0) {
+            const wasPlaying = this.isPlaying;
+            const token = ++this.songToken;
+            try {
+                const meta = this.extractSongMeta(song);
+                if (!meta || (!meta.songId && !/^https?:\/\//i.test(meta.url || ''))) return;
+                this.currentSong = song;
+                this.currentMeta = meta;
+                this.providerIndex = startProvider;
+
+                const resolved = await resolvePlayableSong(meta.server, meta.songId, startProvider, meta.url);
+                if (token !== this.songToken) return;
+
                 if (resolved?.songData) {
-                    this._providerIndex = resolved.providerIndex ?? providerStartIndex;
-                    this._currentMeta = { ...meta, songId: resolvedId, server: resolvedServer };
-                    applySongMetadata(this, resolved.songData, song);
-                    this.setSourceLabel('今日推荐');
-                    if (!window.listenTogether?.isConnected) {
+                    const resolvedId = resolved.resolvedId || meta.songId;
+                    const resolvedServer = resolved.resolvedServer || meta.server;
+                    this.providerIndex = resolved.providerIndex ?? startProvider;
+                    this.currentMeta = { ...meta, songId: resolvedId, server: resolvedServer };
+                    this.applyMetadata(resolved.songData, song);
+                    if (!this.together?.isConnected) {
+                        this.setSourceLabel(this.isPlaying ? '今日音乐 · 播放中' : '今日音乐 · 推荐');
                         this.loadDailyLyrics(resolved.songData, resolvedServer, resolvedId);
                     }
                     if (resolved.audioUrl) {
                         this.audio.src = resolved.audioUrl;
-                        this.currentSongId = resolvedId;
-                        this.currentServer = resolvedServer;
                         this.audio.load();
                         if (wasPlaying) {
                             this.audio.addEventListener('loadedmetadata', () => {
-                                if (loadToken !== this._songLoadToken) return;
-                                this.audio.play().catch(() => {});
+                                if (token === this.songToken) this.audio.play().catch(() => {});
                             }, { once: true });
                         }
                     } else {
-                        this.showError('无法获取音频链接');
+                        this.notify('无法获取音频播放链接');
                     }
                 } else {
-                    this.loadDefaultMusic();
+                    this.loadFallbackState();
                 }
             } catch (_) {
-                if (loadToken !== this._songLoadToken) return;
-                this.loadDefaultMusic();
+                if (token === this.songToken) this.loadFallbackState();
             }
         }
 
-        loadDefaultMusic() {
-            if (this.titleEl) this.titleEl.textContent = '每日精选音乐';
-            if (this.artistEl) this.artistEl.textContent = '点击「一起听」开启同步频道';
-            if (this.coverEl) this.coverEl.src = DEFAULT_COVER;
+        clearLyrics() {
+            this.lyricLines = [];
+            this.activeLyricIndex = -1;
+            this.lyricsRenderKey = '';
+            if (this.els.currentLyricText) this.els.currentLyricText.textContent = '纯音乐，请欣赏';
+            this.els.lyricsList?.replaceChildren();
+        }
+
+        async loadDailyLyrics(songData, server, songId) {
+            const token = ++this.lyricToken;
             this.clearLyrics();
+            const rawLrc = await fetchSongLyrics(songData, server, songId);
+            if (token !== this.lyricToken || this.together?.isConnected) return;
+
+            const lines = parseLrc(rawLrc);
+            if (lines.length > 0) {
+                this.lyricLines = lines;
+                this.renderLyricNodes(lines, true, `daily:${server}:${songId}:${lines.length}`);
+                this.syncDailyLyricsByTime((this.audio?.currentTime || 0) * 1000);
+                return;
+            }
+            const plain = rawLrc && !rawLrc.startsWith('{') ? rawLrc.slice(0, 300).trim() : '';
+            if (this.els.currentLyricText) this.els.currentLyricText.textContent = plain || '纯音乐，请欣赏';
+            if (this.els.lyricsList) {
+                const p = document.createElement('p');
+                p.className = 'bmp-lyric-item';
+                p.textContent = plain || '纯音乐，请欣赏';
+                this.els.lyricsList.replaceChildren(p);
+            }
         }
 
-        togglePlayer() {
-            if (!this.player) return;
-            const now = Date.now();
-            if (now - this.lastToggleTime < 200) return;
-            this.lastToggleTime = now;
-            if (this.player.classList.contains('active')) this.closePlayer();
-            else this.openPlayer();
+        renderLyricNodes(lines, interactive, renderKey) {
+            const listEl = this.els.lyricsList;
+            if (!listEl) return;
+            if (renderKey && renderKey === this.lyricsRenderKey) return;
+
+            this.lyricsRenderKey = renderKey;
+            this.activeLyricIndex = -1;
+            const frag = document.createDocumentFragment();
+            lines.forEach((line, idx) => {
+                const node = document.createElement(interactive ? 'button' : 'p');
+                if (interactive) {
+                    node.type = 'button';
+                    node.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.seekToMs(line.time);
+                    });
+                }
+                node.className = 'bmp-lyric-item';
+                node.dataset.lyricIndex = String(idx);
+                node.textContent = line.text || '';
+                frag.appendChild(node);
+            });
+            listEl.replaceChildren(frag);
         }
 
-        openPlayer() {
-            if (!this.player) return;
-            this.lastToggleTime = Date.now();
-            this.player.classList.add('active');
-            this.toggle?.setAttribute('aria-expanded', 'true');
-            requestAnimationFrame(() => this.scrollActiveLyricIntoView());
+        setActiveLyric(lines, activeIndex, overrideText = '') {
+            if (!lines?.length) return;
+            const text = overrideText || (activeIndex >= 0 ? lines[activeIndex]?.text : lines[0]?.text) || '纯音乐，请欣赏';
+            if (this.els.currentLyricText && this.els.currentLyricText.textContent !== text) {
+                this.els.currentLyricText.textContent = text;
+            }
+            const listEl = this.els.lyricsList;
+            if (!listEl || activeIndex === this.activeLyricIndex) return;
+
+            if (this.activeLyricIndex >= 0) {
+                const prev = listEl.children[this.activeLyricIndex];
+                prev?.classList.remove('is-active');
+                prev?.removeAttribute('aria-current');
+            }
+            this.activeLyricIndex = activeIndex;
+            if (activeIndex >= 0) {
+                const next = listEl.children[activeIndex];
+                if (next) {
+                    next.classList.add('is-active');
+                    next.setAttribute('aria-current', 'true');
+                    this.scrollActiveLyricIntoView();
+                }
+            }
         }
 
-        closePlayer() {
-            if (!this.player) return;
-            this.player.classList.remove('active');
-            this.toggle?.setAttribute('aria-expanded', 'false');
+        scrollActiveLyricIntoView() {
+            const listEl = this.els.lyricsList;
+            if (!this.lyricsExpanded || !listEl || this.activeLyricIndex < 0) return;
+            const activeEl = listEl.children[this.activeLyricIndex];
+            if (!activeEl || listEl.clientHeight <= 0) return;
+            const listRect = listEl.getBoundingClientRect();
+            const itemRect = activeEl.getBoundingClientRect();
+            const offset = listEl.scrollTop + (itemRect.top - listRect.top) - (listRect.height / 2 - itemRect.height / 2);
+            listEl.scrollTop = Math.max(0, offset);
         }
 
-        handleOutsideClick(e) {
-            if (!this.player || !this.player.classList.contains('active')) return;
-            if (this.player.classList.contains('music-player--docked')) return;
-            if (Date.now() - this.lastToggleTime < 200) return;
-            if (e.target && document.body && !document.body.contains(e.target)) return;
-            const isClickInside =
-                this.player.contains(e.target) ||
-                e.target.closest?.('#musicPlayer') ||
-                e.target.closest?.('#musicToggle') ||
-                e.target.closest?.('[data-action="open-music-player"]') ||
-                e.target.closest?.('.sidebar-music-card');
-            if (!isClickInside) this.closePlayer();
+        syncDailyLyricsByTime(currentMs) {
+            if (this.together?.isConnected || !this.lyricLines.length) return;
+            let active = -1;
+            for (let i = 0; i < this.lyricLines.length; i++) {
+                if (this.lyricLines[i].time <= currentMs + 120) active = i;
+                else break;
+            }
+            this.setActiveLyric(this.lyricLines, active);
+        }
+
+        seekToMs(ms) {
+            if (this.together?.isConnected || !this.audio?.src) return;
+            const sec = Math.max(0, ms / 1000);
+            if (!Number.isNaN(this.audio.duration) && this.audio.duration > 0) {
+                this.audio.currentTime = Math.min(this.audio.duration, sec);
+            } else {
+                this.audio.currentTime = sec;
+            }
+            this.updateProgressUI();
+        }
+
+        renderSharedLyrics(lyrics, currentMs, currentLyric) {
+            this.lyricLines = [];
+            const currentText = currentLyric?.text?.trim() || '';
+            if (lyrics?.available && lyrics.parsed?.length > 0) {
+                const key = `together:${lyrics.parsed.length}:${lyrics.parsed[0]?.text || ''}`;
+                this.renderLyricNodes(lyrics.parsed, false, key);
+                let active = -1;
+                const refTime = currentLyric?.time;
+                for (let i = 0; i < lyrics.parsed.length; i++) {
+                    if (refTime !== undefined && lyrics.parsed[i].time === refTime) active = i;
+                    else if (refTime === undefined && lyrics.parsed[i].time <= currentMs) active = i;
+                }
+                this.setActiveLyric(lyrics.parsed, active, currentText || '纯音乐，请欣赏');
+                return;
+            }
+            this.lyricsRenderKey = '';
+            this.activeLyricIndex = -1;
+            if (this.els.currentLyricText) this.els.currentLyricText.textContent = currentText || '纯音乐，请欣赏';
+            if (this.els.lyricsList) {
+                const p = document.createElement('p');
+                p.className = 'bmp-lyric-item';
+                p.textContent = lyrics?.raw ? lyrics.raw.slice(0, 300) : '纯音乐，请欣赏';
+                this.els.lyricsList.replaceChildren(p);
+            }
         }
 
         togglePlay() {
@@ -724,34 +1048,32 @@
         }
 
         play() {
-            if (!this.audio.src) return;
-            window.dispatchEvent(new CustomEvent('blym:audio-play', { detail: { source: 'floating-music-player' } }));
+            if (!this.audio?.src) return;
+            window.dispatchEvent(new CustomEvent('blym:audio-play', { detail: { source: 'sidebar-music-panel' } }));
             this.audio.play().then(() => {
                 this.isPlaying = true;
-                this.updateIcon(this.playIcon, 'pause');
-                this.updateIcon(this.coverPlayIcon, 'pause');
-                this.playBtn?.setAttribute('aria-label', '暂停');
-                this.player.classList.add('playing');
-                this.toggle?.classList.add('playing', 'is-pulse');
-                emitMusicState(this);
+                if (!this.together?.isConnected) this.setSourceLabel('今日音乐 · 播放中');
+                this.syncPlayStateUI();
+                this.emitState();
             }).catch(() => {
-                this.showError('音频加载受限或需要交互触发播放');
+                this.notify('音频加载受限或需要交互触发播放');
             });
         }
 
         pause() {
-            this.audio.pause();
+            this.audio?.pause();
             this.isPlaying = false;
-            this.updateIcon(this.playIcon, 'play');
-            this.updateIcon(this.coverPlayIcon, 'play');
-            this.playBtn?.setAttribute('aria-label', '播放');
-            this.player.classList.remove('playing');
-            this.toggle?.classList.remove('playing', 'is-pulse');
-            emitMusicState(this);
+            if (!this.together?.isConnected) this.setSourceLabel('今日音乐 · 推荐');
+            this.syncPlayStateUI();
+            this.emitState();
         }
 
-        onMusicEnded() {
-            this.pause();
+        syncPlayStateUI() {
+            this.els.root?.classList.toggle('is-playing', Boolean(this.isPlaying));
+            const iconName = this.isPlaying ? 'pause' : 'play';
+            this.setIcon(this.els.playIcon, iconName);
+            this.setIcon(this.els.coverOverlayIcon, iconName);
+            this.els.playBtn?.setAttribute('aria-label', this.isPlaying ? '暂停音乐' : '播放音乐');
         }
 
         toggleMute() {
@@ -760,358 +1082,121 @@
             this.updateVolumeUI();
         }
 
-        updateProgress() {
-            const currentTimeSec = this.audio?.currentTime || 0;
-            this.syncDailyLyricsByTime(currentTimeSec * 1000);
-            if (!this.audio.duration || Number.isNaN(this.audio.duration)) return;
-            const percent = (currentTimeSec / this.audio.duration) * 100;
-            if (this.progressFill) this.progressFill.style.setProperty('--progress-pct', `${percent}%`);
-            this.progressBar?.setAttribute('aria-valuenow', String(Math.round(percent)));
-            if (this.currentTimeEl) this.currentTimeEl.textContent = this.formatTime(currentTimeSec);
+        updateProgressUI() {
+            const cur = this.audio?.currentTime || 0;
+            this.syncDailyLyricsByTime(cur * 1000);
+            const dur = this.audio?.duration;
+            if (!dur || Number.isNaN(dur)) return;
+            const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
+            this.els.root?.style.setProperty('--bmp-progress', `${pct}%`);
+            this.els.progressTrack?.setAttribute('aria-valuenow', String(Math.round(pct)));
+            if (this.els.currentTime) this.els.currentTime.textContent = this.formatTime(cur);
         }
 
-        updateDuration() {
-            if (this.durationEl && !Number.isNaN(this.audio.duration)) {
-                this.durationEl.textContent = this.formatTime(this.audio.duration);
+        updateDurationUI() {
+            if (this.els.duration && this.audio?.duration && !Number.isNaN(this.audio.duration)) {
+                this.els.duration.textContent = this.formatTime(this.audio.duration);
             }
         }
 
         updateVolumeUI() {
-            const displayPercent = this.isMuted ? 0 : this.volume * 100;
-            if (this.volumeFill) this.volumeFill.style.setProperty('--volume-pct', `${displayPercent}%`);
-            this.volumeSlider?.setAttribute('aria-valuenow', String(Math.round(displayPercent)));
-            this.volumeBtn?.setAttribute('aria-pressed', String(this.isMuted || this.volume === 0));
-            this.updateVolumeIcon();
+            const pct = Math.round((this.isMuted ? 0 : this.volume) * 100);
+            this.els.root?.style.setProperty('--bmp-volume', `${pct}%`);
+            this.els.volumeTrack?.setAttribute('aria-valuenow', String(pct));
+            this.els.muteBtn?.setAttribute('aria-pressed', String(this.isMuted || this.volume === 0));
+            if (this.els.volumePct) this.els.volumePct.textContent = `${pct}%`;
+
+            let icon = 'volume-up';
+            if (this.isMuted || this.volume === 0) icon = 'volume-mute';
+            else if (this.volume < 0.5) icon = 'volume-down';
+            this.setIcon(this.els.volumeIcon, icon);
         }
 
-        updateVolumeIcon() {
-            let iconName = 'volume-up';
-            if (this.isMuted || this.volume === 0) iconName = 'volume-mute';
-            else if (this.volume < 0.5) iconName = 'volume-down';
-            this.updateIcon(this.volumeIcon, iconName);
-        }
-
-        formatTime(seconds) {
-            if (Number.isNaN(seconds)) return '0:00';
-            const mins = Math.floor(seconds / 60);
-            const secs = Math.floor(seconds % 60);
-            return `${mins}:${secs.toString().padStart(2, '0')}`;
-        }
-
-        loadVolume() {
-            const savedVolume = localStorage.getItem('musicVolume');
-            if (savedVolume !== null) {
-                const parsed = parseFloat(savedVolume);
-                if (!Number.isNaN(parsed)) this.volume = Math.max(0, Math.min(1, parsed));
-            }
+        loadSavedVolume() {
+            try {
+                const raw = localStorage.getItem(VOLUME_STORAGE_KEY);
+                if (raw !== null) {
+                    const num = Number.parseFloat(raw);
+                    if (!Number.isNaN(num)) this.volume = Math.max(0, Math.min(1, num));
+                }
+            } catch (_) {}
             this.audio.volume = this.volume;
             this.updateVolumeUI();
         }
 
         saveVolume() {
-            try { localStorage.setItem('musicVolume', String(this.volume)); } catch (_) {}
+            try { localStorage.setItem(VOLUME_STORAGE_KEY, String(this.volume)); } catch (_) {}
         }
 
-        handleKeyboard(e) {
-            if (!this.player.classList.contains('active')) return;
-            if (e.target.closest('input, textarea, select, button, a')) return;
-            if (e.code === 'Space') {
-                e.preventDefault();
-                this.togglePlay();
-            } else if (e.code === 'KeyM') {
-                e.preventDefault();
-                this.toggleMute();
-            }
+        formatTime(seconds) {
+            if (!seconds || Number.isNaN(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${String(secs).padStart(2, '0')}`;
         }
 
-        async handleError() {
-            const errorToken = this._songLoadToken;
-            const nextIndex = (this._providerIndex ?? 0) + 1;
-            if (this._currentSong && nextIndex < METING_PROVIDERS.length) {
-                this._providerIndex = nextIndex;
-                const resolved = await fetchParsedSong(
-                    this._currentMeta?.server || 'netease',
-                    this._currentMeta?.songId,
-                    nextIndex,
-                    this._currentMeta?.url || ''
+        async handleAudioError() {
+            const token = this.songToken;
+            const nextProvider = (this.providerIndex ?? 0) + 1;
+            if (this.currentSong && nextProvider < PARSE_PROVIDERS.length) {
+                this.providerIndex = nextProvider;
+                const resolved = await resolvePlayableSong(
+                    this.currentMeta?.server || 'netease',
+                    this.currentMeta?.songId,
+                    nextProvider,
+                    this.currentMeta?.url || ''
                 );
-                if (errorToken !== this._songLoadToken) return;
+                if (token !== this.songToken) return;
                 if (resolved?.audioUrl) {
-                    this._providerIndex = resolved.providerIndex ?? nextIndex;
+                    this.providerIndex = resolved.providerIndex ?? nextProvider;
                     this.audio.src = resolved.audioUrl;
                     this.audio.load();
                     return;
                 }
             }
-            if (this.isPlaying || this.player?.classList.contains('active')) {
-                this.showError('音频加载失败，已尝试切换备用节点');
+            if (this.isPlaying) {
+                this.notify('音频加载失败，已尝试切换备用节点');
             }
             this.pause();
         }
 
-        showError(message) {
-            if (typeof window.showToast === 'function') window.showToast(message);
-            else console.error(message);
-        }
-
-        updateIcon(element, iconName) {
-            if (!element) return;
+        setIcon(target, iconName) {
+            if (!target) return;
             if (window.Icon && typeof window.Icon.create === 'function') {
-                element.replaceChildren(window.Icon.create(iconName));
+                target.replaceChildren(window.Icon.create(iconName));
             } else if (window.Icon && typeof window.Icon.get === 'function') {
-                element.innerHTML = window.Icon.get(iconName);
+                target.innerHTML = window.Icon.get(iconName);
             }
+        }
+
+        notify(msg) {
+            if (typeof window.showToast === 'function') window.showToast(msg);
+            else console.error(msg);
         }
     }
 
-    class ListenTogether {
-        constructor(musicPlayer) {
-            this.musicPlayer = musicPlayer;
-            this.toggle = document.getElementById('listenTogetherToggle');
-            this.statusBar = document.getElementById('listenTogetherStatusBar');
-            this.statusDot = document.getElementById('togetherStatusDot');
-            this.statusText = document.getElementById('listenTogetherStatus');
+    function bootSidebarMusicPanel() {
+        const audioEl = document.getElementById('musicAudio');
+        const panelEl = document.getElementById('blogMusicPanel');
+        if (!audioEl || !panelEl) return;
 
-            this.ws = null;
-            this.isConnected = false;
-            this.reconnectTimeout = null;
-            this.wsUrl = 'wss://163.blym.top';
-            this.lastData = null;
-            this.progressBase = { currentTime: 0, timestamp: 0 };
-            this.localProgressInterval = null;
-            this.currentSongId = null;
-            this.userInteracted = false;
-            this.userPaused = false;
-            this.isManualDisconnect = false;
-            this.lastClickTime = 0;
-
-            if (!this.musicPlayer?.audio) return;
-            this.setupAudioEvents();
-        }
-
-        setupAudioEvents() {
-            this.musicPlayer.audio.addEventListener('ended', () => {
-                this.userInteracted = false;
-                this.userPaused = false;
-            });
-            this.musicPlayer.audio.addEventListener('play', () => {
-                if (this.isConnected) { this.userInteracted = true; this.userPaused = false; }
-            });
-            this.musicPlayer.audio.addEventListener('pause', () => {
-                if (this.isConnected) { this.userInteracted = true; this.userPaused = true; this.syncProgressImmediate(); }
-            });
-        }
-
-        syncProgressImmediate() {
-            const progress = this.lastData?.playing?.progress;
-            if (!progress || !this.musicPlayer.audio.src) return;
-            const elapsed = Date.now() - this.progressBase.timestamp;
-            this.musicPlayer.audio.currentTime = ((progress.currentTime || 0) + elapsed) / 1000;
-        }
-
-        handleClick() {
-            const now = Date.now();
-            if (now - this.lastClickTime < 300) return;
-            this.lastClickTime = now;
-            if (this.isConnected) this.disconnect();
-            else this.connect();
-        }
-
-        async loadSong(song) {
-            if (!song || (!song.id && !song.songId)) return;
-            const songId = song.id || song.songId;
-            const server = song.server || 'netease';
-            try {
-                const resolved = await fetchParsedSong(server, songId);
-                if (resolved?.songData && resolved.audioUrl) {
-                    this.musicPlayer.audio.src = resolved.audioUrl;
-                    this.currentSongId = songId;
-                    applySongMetadata(this.musicPlayer, resolved.songData, song);
-                    this.musicPlayer.audio.addEventListener('loadedmetadata', () => {
-                        const serverMs = this.lastData?.playing?.progress?.currentTime;
-                        if (serverMs) this.musicPlayer.audio.currentTime = serverMs / 1000;
-                        if (this.lastData?.playing?.isPlaying || this.musicPlayer.isPlaying) this.musicPlayer.play();
-                    }, { once: true });
-                }
-            } catch (_) {}
-        }
-
-        connect() {
-            this.isManualDisconnect = false;
-            if (this.reconnectTimeout) { clearTimeout(this.reconnectTimeout); this.reconnectTimeout = null; }
-            if (this.toggle) { this.toggle.classList.add('connecting'); this.toggle.classList.remove('connected'); }
-            this.statusBar?.classList.add('visible');
-            this.updateStatus('connecting', '连接中...');
-
-            try {
-                this.ws = new WebSocket(this.wsUrl);
-            } catch (_) {
-                this.toggle?.classList.remove('connecting', 'connected');
-                this.updateStatus('error', '连接失败');
-                this.scheduleReconnect();
-                return;
-            }
-
-            this.ws.onopen = () => {
-                this.isConnected = true;
-                if (this.toggle) {
-                    this.toggle.classList.remove('connecting');
-                    this.toggle.classList.add('connected');
-                    this.toggle.setAttribute('aria-pressed', 'true');
-                }
-                this.musicPlayer.toggle?.classList.add('connected');
-                this.updateStatus('connected', '已连接 · 实时同步中');
-                this.musicPlayer.setSourceLabel('一起听 · 实时同步');
-                emitMusicState(this.musicPlayer, { togetherConnected: true });
-                this.musicPlayer.lyricsSection?.classList.add('visible');
-                this.musicPlayer.progressBar?.classList.add('disabled');
-                window.showToast?.('已成功连接一起听服务');
-                this.ws.send(JSON.stringify({ type: 'get' }));
-                this.startLocalProgress();
-            };
-
-            this.ws.onmessage = (event) => {
-                try {
-                    const msg = JSON.parse(event.data);
-                    if (msg.type === 'update' && msg.data) {
-                        this.lastData = msg.data;
-                        this.progressBase = { currentTime: msg.data.playing?.progress?.currentTime || 0, timestamp: Date.now() };
-                        this.updateUI(msg.data);
-                    }
-                } catch (_) {}
-            };
-
-            this.ws.onclose = () => {
-                if (this.isManualDisconnect) return;
-                this.isConnected = false;
-                this.toggle?.classList.remove('connecting', 'connected');
-                this.toggle?.setAttribute('aria-pressed', 'false');
-                this.musicPlayer.toggle?.classList.remove('connected');
-                this.updateStatus('error', '连接已断开');
-                this.scheduleReconnect();
-            };
-
-            this.ws.onerror = () => {
-                if (this.isManualDisconnect) return;
-                this.toggle?.classList.remove('connecting', 'connected');
-                this.updateStatus('error', '连接服务器失败');
-                try { this.ws?.close(); } catch (_) {}
-            };
-        }
-
-        updateUI(data) {
-            if (!data?.playing) return;
-            const { song, progress, lyrics, currentLyric } = data.playing;
-            if (song?.id && song.id !== this.currentSongId) this.loadSong(song);
-            if (progress && this.musicPlayer.audio.src) {
-                const elapsed = Date.now() - this.progressBase.timestamp;
-                const serverProgress = (progress.currentTime || 0) + elapsed;
-                const localProgress = this.musicPlayer.audio.currentTime * 1000;
-                const isUserPlaying = this.userInteracted && !this.userPaused;
-                if (!isUserPlaying || Math.abs(serverProgress - localProgress) >= 3000) {
-                    this.musicPlayer.audio.currentTime = serverProgress / 1000;
-                }
-            }
-            const currentMs = (progress?.currentTime || 0) + (Date.now() - this.progressBase.timestamp);
-            this.musicPlayer.setSharedLyrics(lyrics, currentMs, currentLyric);
-        }
-
-        startLocalProgress() {
-            if (this.localProgressInterval) clearInterval(this.localProgressInterval);
-            this.localProgressInterval = setInterval(() => {
-                if (!this.lastData?.playing) return;
-                const { progress, isPlaying, lyrics, currentLyric } = this.lastData.playing;
-                if (progress && this.musicPlayer.audio.src) {
-                    const elapsed = Date.now() - this.progressBase.timestamp;
-                    const serverProgress = (progress.currentTime || 0) + elapsed;
-                    const isUserPlaying = this.userInteracted && !this.userPaused;
-                    if (!isUserPlaying || Math.abs(serverProgress - this.musicPlayer.audio.currentTime * 1000) >= 3000) {
-                        this.musicPlayer.audio.currentTime = serverProgress / 1000;
-                    }
-                }
-                if (!isPlaying) return;
-                const currentMs = (progress?.currentTime || 0) + (Date.now() - this.progressBase.timestamp);
-                if (lyrics?.parsed?.length > 0) this.musicPlayer.setSharedLyrics(lyrics, currentMs, currentLyric);
-            }, 500);
-        }
-
-        scheduleReconnect() {
-            if (this.isManualDisconnect) return;
-            if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
-            this.reconnectTimeout = setTimeout(() => {
-                if (!this.isConnected && !this.isManualDisconnect && this.musicPlayer.isPlaying) this.connect();
-            }, 3000);
-        }
-
-        updateStatus(state, text) {
-            if (this.statusDot) this.statusDot.className = `together-status-dot ${state}`;
-            if (this.statusText) this.statusText.textContent = text;
-        }
-
-        disconnect() {
-            this.isManualDisconnect = true;
-            if (this.reconnectTimeout) { clearTimeout(this.reconnectTimeout); this.reconnectTimeout = null; }
-            if (this.localProgressInterval) { clearInterval(this.localProgressInterval); this.localProgressInterval = null; }
-            if (this.ws) { try { this.ws.close(); } catch (_) {} this.ws = null; }
-            this.isConnected = false;
-            this.currentSongId = null;
-            this.userInteracted = false;
-            this.userPaused = false;
-            if (this.toggle) {
-                this.toggle.classList.remove('connecting', 'connected');
-                this.toggle.setAttribute('aria-pressed', 'false');
-            }
-            this.musicPlayer.toggle?.classList.remove('connected');
-            this.musicPlayer.progressBar?.classList.remove('disabled');
-            this.statusBar?.classList.remove('visible');
-            this.updateStatus('', '一起听：未连接');
-            this.musicPlayer.setSourceLabel('今日推荐');
-            emitMusicState(this.musicPlayer, { togetherConnected: false });
-            if (this.musicPlayer?.dailySong) {
-                this.musicPlayer.loadSong(this.musicPlayer.dailySong);
-            }
+        if (!window.blogMusicPanel) {
+            window.blogMusicPanel = new BlogMusicController();
+            window.listenTogether = window.blogMusicPanel.together;
+        } else {
+            window.blogMusicPanel.refreshBindings();
         }
     }
 
-    function bootFloatingMusicPlayer() {
-        const playerEl = document.getElementById('musicPlayer');
-        const toggleBtn = document.getElementById('musicToggle');
-        if (!playerEl || !toggleBtn || playerEl.dataset.mpBooted === '1') return;
-        playerEl.dataset.mpBooted = '1';
+    window.initBlymSidebarMusicPanel = bootSidebarMusicPanel;
 
-        const player = new MusicPlayer();
-        const together = new ListenTogether(player);
-        window.musicPlayer = player;
-        window.listenTogether = together;
-
-        toggleBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            player.togglePlayer();
-        });
-
-        const togetherBtn = document.getElementById('listenTogetherToggle');
-        togetherBtn?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            together.handleClick();
-        });
-
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && together.isConnected && together.ws?.readyState !== WebSocket.OPEN) {
-                together.connect();
-            }
-        });
-    }
-
-    window.initBlymFloatingMusicPlayer = bootFloatingMusicPlayer;
-
-    document.addEventListener('DOMContentLoaded', bootFloatingMusicPlayer);
-    document.addEventListener('astro:page-load', bootFloatingMusicPlayer);
+    document.addEventListener('DOMContentLoaded', bootSidebarMusicPanel);
+    document.addEventListener('astro:page-load', bootSidebarMusicPanel);
     document.addEventListener('blog:page-loaded', () => {
         if (window.Icon && typeof window.Icon.replace === 'function') window.Icon.replace();
-        bootFloatingMusicPlayer();
+        bootSidebarMusicPanel();
     });
     if (document.readyState === 'interactive' || document.readyState === 'complete') {
-        bootFloatingMusicPlayer();
+        bootSidebarMusicPanel();
     }
 })();
-

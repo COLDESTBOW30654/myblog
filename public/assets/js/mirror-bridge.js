@@ -250,7 +250,8 @@
                 progressBar.style.width = (ratio * 100).toFixed(2) + '%';
             }
             if (backToTopBtn) {
-                backToTopBtn.classList.toggle('visible', scrollTop > 280);
+                backToTopBtn.classList.toggle('is-hidden-top', scrollTop <= 280);
+                backToTopBtn.classList.remove('floating-btn-hidden');
             }
             if (progressRing) {
                 progressRing.style.strokeDashoffset = String(circumference - ratio * circumference);
@@ -681,35 +682,13 @@
             document.querySelector('nav.mobile-bottom-dock'),
             document.querySelector('footer.site-footer'),
             document.getElementById('leftFuncCapsule'),
-            document.getElementById('rightInfoCapsule'),
+            document.getElementById('wingRightActions'),
         ].filter(Boolean);
 
         function setBackgroundInert(flag) {
             inertTargets().forEach((node) => {
                 try { node.inert = flag; } catch (_) {}
             });
-        }
-
-        function undockMusicPlayer() {
-            const player = document.getElementById('musicPlayer');
-            const audio = document.getElementById('musicAudio');
-            if (!player || !player.classList.contains('music-player--docked')) return;
-            player.classList.remove('music-player--docked', 'active');
-            if (audio && audio.parentNode) {
-                audio.parentNode.insertBefore(player, audio);
-            } else {
-                document.body.appendChild(player);
-            }
-        }
-
-        function dockMusicPlayerIntoDrawer() {
-            const player = document.getElementById('musicPlayer');
-            const mount = document.getElementById('mobileMusicDrawerMount');
-            if (!player || !mount) return;
-            if (mount.firstElementChild !== player) {
-                mount.appendChild(player);
-            }
-            player.classList.add('music-player--docked', 'active');
         }
 
         function selectLeftTab(tabKey) {
@@ -725,13 +704,7 @@
                 panel.hidden = panel.getAttribute('data-left-panel') !== safeTab;
             });
             try { sessionStorage.setItem(LEFT_TAB_KEY, safeTab); } catch (_) {}
-
-            const inDrawerMode = leftDrawer.classList.contains('is-drawer-mode');
-            if (inDrawerMode && safeTab === 'music') {
-                dockMusicPlayerIntoDrawer();
-            } else if (!inDrawerMode) {
-                undockMusicPlayer();
-            }
+            window.blogMusicPanel?.syncDisplayMode?.();
         }
 
         function selectRightTab(tabKey) {
@@ -761,7 +734,6 @@
                 leftDrawer.hidden = false;
                 leftDrawer.removeAttribute('role');
                 leftDrawer.removeAttribute('aria-modal');
-                undockMusicPlayer();
                 if (activeSide === 'left') {
                     activeSide = null;
                     if (backdrop) { backdrop.classList.remove('is-open'); backdrop.hidden = true; }
@@ -771,6 +743,7 @@
                 leftDrawer.hidden = true;
                 selectLeftTab(leftDrawer.getAttribute('data-active-tab') || 'profile');
             }
+            window.blogMusicPanel?.syncDisplayMode?.();
         }
 
         function syncRightDrawerToc() {
@@ -791,27 +764,12 @@
             tocBtn.hidden = false;
         }
 
-        function syncMusicSummaryCard(state) {
+        function syncMusicCapsuleState(state) {
             const data = state || window.__blymMusicState;
             if (!data) return;
-            const card = document.getElementById('sidebarMusicCard');
-            const titleEl = document.getElementById('sidebarMusicTitle');
-            const artistEl = document.getElementById('sidebarMusicArtist');
-            const coverEl = document.getElementById('sidebarMusicCover');
-            const badgeEl = document.getElementById('sidebarMusicBadge');
-            const playIconSlot = document.getElementById('sidebarMusicPlayIcon');
             const quickBtn = document.getElementById('leftMusicQuickBtn');
             const metaEl = document.getElementById('leftCapsuleMeta');
-
-            if (titleEl) titleEl.textContent = data.title || '每日推荐音乐';
-            if (artistEl) artistEl.textContent = data.artist || '网易云音乐';
-            if (coverEl && data.cover) coverEl.src = data.cover;
-            if (badgeEl) badgeEl.textContent = data.togetherConnected ? '一起听同步' : (data.isPlaying ? '播放中' : '每日推荐');
-            if (card) card.classList.toggle('is-playing', Boolean(data.isPlaying));
             if (quickBtn) quickBtn.classList.toggle('is-playing', Boolean(data.isPlaying));
-            if (playIconSlot) {
-                playIconSlot.innerHTML = svgHtml(data.isPlaying ? 'pause' : 'play');
-            }
             if (metaEl) {
                 if (data.isPlaying && data.title) {
                     metaEl.textContent = data.title;
@@ -830,7 +788,6 @@
                     setTimeout(() => {
                         if (!leftDrawer.classList.contains('is-open') && leftDrawer.classList.contains('is-drawer-mode')) {
                             leftDrawer.hidden = true;
-                            undockMusicPlayer();
                         }
                     }, 260);
                 }
@@ -860,11 +817,10 @@
         function openLeftDrawer(targetTab = '', openerEl = null) {
             if (!leftDrawer) return;
             if (!leftDrawer.classList.contains('is-drawer-mode')) {
-                if (targetTab === 'music') {
-                    window.musicPlayer?.openPlayer?.();
-                } else {
-                    leftDrawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
+                const targetNode = targetTab === 'music'
+                    ? (document.getElementById('blogMusicPanel') || leftDrawer)
+                    : leftDrawer;
+                targetNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
             if (activeSide === 'right') closeSideDrawers(false);
@@ -913,14 +869,14 @@
 
         syncDrawerResponsiveMode();
         syncRightDrawerToc();
-        syncMusicSummaryCard(window.__blymMusicState);
+        syncMusicCapsuleState(window.__blymMusicState);
 
         if (document.body.dataset.wingDrawersBound !== '1') {
             document.body.dataset.wingDrawersBound = '1';
 
             mqMobile.addEventListener('change', syncDrawerResponsiveMode);
             backdrop?.addEventListener('click', () => closeSideDrawers(true));
-            window.addEventListener('blym:music-state', (e) => syncMusicSummaryCard(e.detail));
+            window.addEventListener('blym:music-state', (e) => syncMusicCapsuleState(e.detail));
             window.addEventListener('blym:weather-updated', (e) => {
                 const metaEl = document.getElementById('leftCapsuleMeta');
                 if (metaEl && !window.__blymMusicState?.isPlaying && e.detail) {
@@ -2723,16 +2679,6 @@
                 case 'close-side-drawers':
                     if (typeof window.closeBlogSideDrawers === 'function') {
                         window.closeBlogSideDrawers(true);
-                    }
-                    break;
-                case 'sidebar-music-toggle-play':
-                    window.musicPlayer?.togglePlay?.();
-                    break;
-                case 'open-music-player':
-                    if (window.matchMedia('(max-width: 991px)').matches && typeof window.openBlogLeftDrawer === 'function') {
-                        window.openBlogLeftDrawer('music', actionEl);
-                    } else {
-                        window.musicPlayer?.openPlayer?.();
                     }
                     break;
                 case 'scroll-year': {
