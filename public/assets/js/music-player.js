@@ -400,6 +400,7 @@
             };
 
             this.loadingSongId = songId;
+            this.panel.applyMetadata(fallbackMeta);
             try {
                 const resolved = await resolvePlayableSong(server, songId);
                 if (!this.isConnected || this.isManualDisconnect) return;
