@@ -62,9 +62,9 @@
       "url": "https://blog.blym.top/assets/js/music-player.js?v=6.9",
       "fallback_url": "/assets/js/music-player.js?v=6.9",
       "type": "script",
-      "integrity": "sha384-KM2fJyQFwWKfR4WUO+qmiro8m8MY78qht9ZsR0Zr3UXy3E+bUJVpdRt+wDbZX8QB",
-      "sha256": "sha256-9q0hHXASrHrrz1ruQZHL6sE12cMmUBQ8dR5Iz4ABLUA=",
-      "bytes": 52981
+      "integrity": "sha384-hoJ6eIc7iG0D9O7g/UBEFv02mbkLMXQKC2Rv23rPfb3vg20haH1pfR3TCbqfsPf5",
+      "sha256": "sha256-l+lqYFvscujhjAGH/ajUIDTfKPqlmu4Xv/p4ASvFTdc=",
+      "bytes": 52000
     }
   },
   "build_id": "20261211-v6.9"

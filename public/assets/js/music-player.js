@@ -1180,11 +1180,16 @@
         const panelEl = document.getElementById('blogMusicPanel');
         if (!audioEl || !panelEl) return;
 
-        if (!window.blogMusicPanel) {
-            window.blogMusicPanel = new BlogMusicController();
-            window.listenTogether = window.blogMusicPanel.together;
+        let ctrl = window.__blymMusicPanelController;
+        if (!ctrl || typeof ctrl.refreshBindings !== 'function') {
+            ctrl = new BlogMusicController();
+            window.__blymMusicPanelController = ctrl;
+            window.blogMusicPanel = ctrl;
+            window.listenTogether = ctrl.together;
         } else {
-            window.blogMusicPanel.refreshBindings();
+            window.blogMusicPanel = ctrl;
+            window.listenTogether = ctrl.together;
+            ctrl.refreshBindings();
         }
     }
 
