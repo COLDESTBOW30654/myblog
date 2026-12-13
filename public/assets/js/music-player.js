@@ -198,20 +198,50 @@
     class ListenTogetherClient {
         constructor(panel) {
             this.panel = panel;
-            this.wsUrl = 'wss://163.blym.top';
+            this.wsUrl = 'wss://api.blym.top/shijian-music/ws';
             this.ws = null;
             this.isConnected = false;
             this.isManualDisconnect = false;
+            this.programmaticAudioOp = false;
             this.reconnectTimer = null;
             this.localSyncTimer = null;
+            this.pingTimer = null;
             this.lastData = null;
             this.progressAnchor = { currentTime: 0, timestamp: 0 };
             this.currentSongId = null;
+            this.loadingSongId = null;
             this.userInteracted = false;
             this.userPaused = false;
             this.lastClickMs = 0;
 
             this.bindAudioSync();
+        }
+
+        isRoomStopped(playing = this.lastData?.playing) {
+            return Boolean(!playing?.song?.id || playing.song.id <= 0 || playing.playbackState === 'stopped');
+        }
+
+        programmaticPause(clearTrack = false) {
+            const audio = this.panel?.audio;
+            this.programmaticAudioOp = true;
+            try {
+                if (audio && !audio.paused) {
+                    audio.pause();
+                }
+                if (clearTrack && audio) {
+                    audio.removeAttribute('src');
+                    audio.load();
+                    this.panel.els?.root?.style.setProperty('--bmp-progress', '0%');
+                    this.panel.els?.progressTrack?.setAttribute('aria-valuenow', '0');
+                    if (this.panel.els?.currentTime) this.panel.els.currentTime.textContent = '0:00';
+                    if (this.panel.els?.duration) this.panel.els.duration.textContent = '0:00';
+                }
+            } finally {
+                setTimeout(() => { this.programmaticAudioOp = false; }, 0);
+            }
+            this.panel.isPlaying = false;
+            this.panel.syncPlayStateUI();
+            this.panel.emitState({ isPlaying: false });
         }
 
         bindAudioSync() {
@@ -224,13 +254,13 @@
                 this.userPaused = false;
             });
             audio.addEventListener('play', () => {
-                if (this.isConnected) {
+                if (this.isConnected && !this.programmaticAudioOp) {
                     this.userInteracted = true;
                     this.userPaused = false;
                 }
             });
             audio.addEventListener('pause', () => {
-                if (this.isConnected) {
+                if (this.isConnected && !this.programmaticAudioOp && !this.isRoomStopped()) {
                     this.userInteracted = true;
                     this.userPaused = true;
                     this.snapToServerTime();
@@ -277,6 +307,9 @@
         }
 
         connect() {
+            if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+                return;
+            }
             this.isManualDisconnect = false;
             if (this.reconnectTimer) {
                 clearTimeout(this.reconnectTimer);
@@ -284,26 +317,36 @@
             }
             this.setStatusUI('connecting', '一起听：正在连接同步房...');
 
+            let socket;
             try {
-                this.ws = new WebSocket(this.wsUrl);
+                socket = new WebSocket(this.wsUrl);
+                this.ws = socket;
             } catch (_) {
                 this.setStatusUI('error', '一起听：连接初始化失败');
                 this.scheduleReconnect();
                 return;
             }
 
-            this.ws.onopen = () => {
+            socket.onopen = () => {
+                if (this.ws !== socket || this.isManualDisconnect) return;
                 this.isConnected = true;
                 this.setStatusUI('connected', '一起听：已连接 · 实时同步中');
                 this.panel.setProgressLocked(true);
                 this.panel.setSourceLabel('一起听 · 实时同步');
                 this.panel.emitState({ togetherConnected: true });
                 window.showToast?.('已成功连接一起听同步服务');
-                try { this.ws.send(JSON.stringify({ type: 'get' })); } catch (_) {}
+                try { socket.send(JSON.stringify({ type: 'get' })); } catch (_) {}
+                if (this.pingTimer) clearInterval(this.pingTimer);
+                this.pingTimer = setInterval(() => {
+                    if (this.ws === socket && socket.readyState === WebSocket.OPEN) {
+                        try { socket.send(JSON.stringify({ type: 'ping' })); } catch (_) {}
+                    }
+                }, 25000);
                 this.startSyncLoop();
             };
 
-            this.ws.onmessage = (event) => {
+            socket.onmessage = (event) => {
+                if (this.ws !== socket) return;
                 try {
                     const msg = JSON.parse(event.data);
                     if (msg?.type === 'update' && msg.data) {
@@ -317,77 +360,143 @@
                 } catch (_) {}
             };
 
-            this.ws.onclose = () => {
-                if (this.isManualDisconnect) return;
+            socket.onclose = () => {
+                if (this.ws !== socket) return;
+                if (this.pingTimer) {
+                    clearInterval(this.pingTimer);
+                    this.pingTimer = null;
+                }
+                if (this.localSyncTimer) {
+                    clearInterval(this.localSyncTimer);
+                    this.localSyncTimer = null;
+                }
                 this.isConnected = false;
+                this.ws = null;
+                if (this.isManualDisconnect) return;
                 this.panel.setProgressLocked(false);
                 this.setStatusUI('error', '一起听：连接已断开，等待重连');
                 this.panel.emitState({ togetherConnected: false });
                 this.scheduleReconnect();
             };
 
-            this.ws.onerror = () => {
-                if (this.isManualDisconnect) return;
+            socket.onerror = () => {
+                if (this.ws !== socket || this.isManualDisconnect) return;
                 this.setStatusUI('error', '一起听：无法访问同步服务器');
-                try { this.ws?.close(); } catch (_) {}
+                try { socket.close(); } catch (_) {}
             };
         }
 
         async loadRoomTrack(song) {
             const songId = song?.id || song?.songId;
-            if (!songId) return;
+            if (!songId || this.loadingSongId === songId) return;
             const server = song.server || 'netease';
+            const artistStr = Array.isArray(song.artists)
+                ? song.artists.filter(Boolean).join(' / ')
+                : (song.artist || song.author || '');
+            const fallbackMeta = {
+                title: song.name || song.title || '未知歌曲',
+                artist: artistStr || '实时同步',
+                cover: song.album?.cover || song.cover || song.pic || DEFAULT_COVER,
+            };
+
+            this.loadingSongId = songId;
             try {
                 const resolved = await resolvePlayableSong(server, songId);
-                if (!resolved?.songData || !resolved.audioUrl) return;
+                if (!this.isConnected || this.isManualDisconnect) return;
+                if (this.lastData?.playing?.song?.id && this.lastData.playing.song.id !== songId) return;
+
                 this.currentSongId = songId;
-                this.panel.applyMetadata(resolved.songData, song);
-                this.panel.audio.src = resolved.audioUrl;
-                this.panel.audio.load();
-                this.panel.audio.addEventListener('loadedmetadata', () => {
-                    const serverMs = this.lastData?.playing?.progress?.currentTime;
-                    if (serverMs) this.panel.audio.currentTime = serverMs / 1000;
-                    if (this.lastData?.playing?.isPlaying || this.panel.isPlaying) {
-                        this.panel.play();
-                    }
-                }, { once: true });
-            } catch (_) {}
+                this.userInteracted = false;
+                this.userPaused = false;
+
+                if (resolved?.audioUrl) {
+                    this.panel.applyMetadata(resolved.songData, fallbackMeta);
+                    this.panel.audio.src = resolved.audioUrl;
+                    this.panel.audio.load();
+                    this.panel.audio.addEventListener('loadedmetadata', () => {
+                        if (!this.isConnected || this.currentSongId !== songId) return;
+                        const playing = this.lastData?.playing;
+                        const prog = playing?.progress;
+                        if (prog) {
+                            const elapsed = playing.isPlaying ? Math.max(0, Date.now() - this.progressAnchor.timestamp) : 0;
+                            const targetSec = Math.max(0, ((prog.currentTime || 0) + elapsed) / 1000);
+                            if (targetSec > 0) this.panel.audio.currentTime = targetSec;
+                        }
+                        if (playing?.isPlaying) {
+                            this.panel.play();
+                        } else {
+                            this.programmaticPause(false);
+                        }
+                    }, { once: true });
+                } else {
+                    this.panel.applyMetadata(fallbackMeta);
+                    this.programmaticPause(true);
+                    this.panel.notify('当前同步曲目音频解析受限，已同步歌名与歌词');
+                }
+            } catch (_) {
+                if (this.isConnected) {
+                    this.panel.applyMetadata(fallbackMeta);
+                }
+            } finally {
+                if (this.loadingSongId === songId) {
+                    this.loadingSongId = null;
+                }
+            }
         }
 
         applyRoomPayload(data) {
             if (!data?.playing) return;
-            const { song, progress, lyrics, currentLyric } = data.playing;
+            const { song, progress, lyrics, currentLyric, playbackState, isPlaying } = data.playing;
+            if (this.isRoomStopped(data.playing)) {
+                this.currentSongId = null;
+                this.loadingSongId = null;
+                this.userInteracted = false;
+                this.userPaused = false;
+                this.programmaticPause(true);
+                this.setStatusUI('connected', '一起听：已连接 · 对方暂未播放');
+                this.panel.setSourceLabel('一起听 · 等待播放');
+                this.panel.applyMetadata({ title: '当前未在播放', artist: '等待实时同步', cover: DEFAULT_COVER });
+                this.panel.clearLyrics();
+                return;
+            }
+            this.panel.setSourceLabel('一起听 · 实时同步');
+            this.setStatusUI('connected', isPlaying ? '一起听：已连接 · 实时同步中' : '一起听：已连接 · 对方已暂停');
             if (song?.id && song.id !== this.currentSongId) {
                 this.loadRoomTrack(song);
-            }
-            if (progress && this.panel.audio?.src) {
-                const elapsed = Date.now() - this.progressAnchor.timestamp;
-                const serverMs = (progress.currentTime || 0) + elapsed;
-                const localMs = this.panel.audio.currentTime * 1000;
-                const userActive = this.userInteracted && !this.userPaused;
-                if (!userActive || Math.abs(serverMs - localMs) >= 3000) {
-                    this.panel.audio.currentTime = Math.max(0, serverMs / 1000);
+            } else if (song?.id && song.id === this.currentSongId && this.panel.audio?.src) {
+                if (isPlaying && this.panel.audio.paused && !this.userPaused) {
+                    this.panel.play();
+                } else if (!isPlaying && !this.panel.audio.paused && !this.userInteracted) {
+                    this.programmaticPause(false);
                 }
             }
-            const nowMs = (progress?.currentTime || 0) + (Date.now() - this.progressAnchor.timestamp);
+            const elapsed = isPlaying ? Math.max(0, Date.now() - this.progressAnchor.timestamp) : 0;
+            const nowMs = (progress?.currentTime || 0) + elapsed;
+            if (progress && this.panel.audio?.src) {
+                const localMs = this.panel.audio.currentTime * 1000;
+                const userActive = this.userInteracted && !this.userPaused;
+                if (!userActive || Math.abs(nowMs - localMs) >= 3000) {
+                    this.panel.audio.currentTime = Math.max(0, nowMs / 1000);
+                }
+            }
             this.panel.renderSharedLyrics(lyrics, nowMs, currentLyric);
         }
 
         startSyncLoop() {
             if (this.localSyncTimer) clearInterval(this.localSyncTimer);
             this.localSyncTimer = setInterval(() => {
-                if (!this.lastData?.playing) return;
+                if (!this.lastData?.playing || this.isRoomStopped(this.lastData.playing)) return;
                 const { progress, isPlaying, lyrics, currentLyric } = this.lastData.playing;
+                const elapsed = isPlaying ? Math.max(0, Date.now() - this.progressAnchor.timestamp) : 0;
+                const serverMs = (progress?.currentTime || 0) + elapsed;
                 if (progress && this.panel.audio?.src) {
-                    const serverMs = (progress.currentTime || 0) + (Date.now() - this.progressAnchor.timestamp);
                     const userActive = this.userInteracted && !this.userPaused;
                     if (!userActive || Math.abs(serverMs - this.panel.audio.currentTime * 1000) >= 3000) {
                         this.panel.audio.currentTime = Math.max(0, serverMs / 1000);
                     }
                 }
                 if (isPlaying && lyrics?.parsed?.length > 0) {
-                    const nowMs = (progress?.currentTime || 0) + (Date.now() - this.progressAnchor.timestamp);
-                    this.panel.renderSharedLyrics(lyrics, nowMs, currentLyric);
+                    this.panel.renderSharedLyrics(lyrics, serverMs, currentLyric);
                 }
             }, 500);
         }
@@ -396,7 +505,7 @@
             if (this.isManualDisconnect) return;
             if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
             this.reconnectTimer = setTimeout(() => {
-                if (!this.isConnected && !this.isManualDisconnect && this.panel.isPlaying) {
+                if (!this.isConnected && !this.isManualDisconnect) {
                     this.connect();
                 }
             }, 3000);
@@ -412,20 +521,33 @@
                 clearInterval(this.localSyncTimer);
                 this.localSyncTimer = null;
             }
+            if (this.pingTimer) {
+                clearInterval(this.pingTimer);
+                this.pingTimer = null;
+            }
             if (this.ws) {
+                this.ws.onopen = null;
+                this.ws.onmessage = null;
+                this.ws.onclose = null;
+                this.ws.onerror = null;
                 try { this.ws.close(); } catch (_) {}
                 this.ws = null;
             }
             this.isConnected = false;
             this.currentSongId = null;
+            this.loadingSongId = null;
+            this.lastData = null;
             this.userInteracted = false;
             this.userPaused = false;
+            this.programmaticPause(false);
             this.panel.setProgressLocked(false);
             this.setStatusUI('idle', '一起听：未连接');
-            this.panel.setSourceLabel(this.panel.isPlaying ? '今日音乐 · 播放中' : '今日音乐 · 推荐');
+            this.panel.setSourceLabel('今日音乐 · 推荐');
             this.panel.emitState({ togetherConnected: false });
             if (this.panel.dailySong) {
                 this.panel.loadSong(this.panel.dailySong);
+            } else {
+                this.panel.loadDailyMusic();
             }
         }
     }
@@ -752,9 +874,15 @@
         }
 
         applyMetadata(songData, fallbackSong = null) {
-            const title = songData?.title || fallbackSong?.title || '今日推荐音乐';
-            const artist = songData?.artist || fallbackSong?.artist || '未知艺术家';
-            const cover = songData?.cover || fallbackSong?.cover || DEFAULT_COVER;
+            const title = songData?.title || songData?.name || fallbackSong?.title || fallbackSong?.name || '今日推荐音乐';
+            const fallbackArtist = Array.isArray(fallbackSong?.artists)
+                ? fallbackSong.artists.filter(Boolean).join(' / ')
+                : (fallbackSong?.artist || fallbackSong?.author || '');
+            const songArtist = Array.isArray(songData?.artists)
+                ? songData.artists.filter(Boolean).join(' / ')
+                : (songData?.artist || songData?.author || '');
+            const artist = songArtist || fallbackArtist || '网易云音乐';
+            const cover = songData?.cover || songData?.pic || fallbackSong?.cover || fallbackSong?.pic || fallbackSong?.album?.cover || DEFAULT_COVER;
             this.lastStateMeta = { title, artist, cover };
 
             if (this.els.title) this.els.title.textContent = title;
@@ -1054,7 +1182,16 @@
         }
 
         play() {
-            if (!this.audio?.src) return;
+            if (this.together?.isConnected && this.together.isRoomStopped()) {
+                this.notify('同步房当前暂未播放曲目');
+                return;
+            }
+            if (!this.audio?.getAttribute('src') && !this.audio?.src) {
+                if (this.together?.isConnected) {
+                    this.notify('同步曲目暂未就绪或音频解析受限');
+                }
+                return;
+            }
             window.dispatchEvent(new CustomEvent('blym:audio-play', { detail: { source: 'sidebar-music-panel' } }));
             this.audio.play().then(() => {
                 this.isPlaying = true;
@@ -1142,6 +1279,14 @@
         }
 
         async handleAudioError() {
+            if (!this.audio?.getAttribute('src')) return;
+            if (this.together?.isConnected) {
+                if (this.isPlaying) {
+                    this.notify('同步曲目音频加载失败');
+                }
+                this.together.programmaticPause(false);
+                return;
+            }
             const token = this.songToken;
             const nextProvider = (this.providerIndex ?? 0) + 1;
             if (this.currentSong && nextProvider < PARSE_PROVIDERS.length) {
