@@ -446,7 +446,6 @@
             this.lyricsRenderKey = '';
             this.lyricToken = 0;
             this.songToken = 0;
-            this.userLyricPref = this.readLyricPreference();
             this.lyricsExpanded = false;
             this.lastStateMeta = { title: '', artist: '', cover: DEFAULT_COVER };
             this.together = null;
@@ -460,9 +459,13 @@
             this.loadDailyMusic();
         }
 
-        readLyricPreference() {
+        getLyricPrefStorageKey(isDrawerMode) {
+            return `${LYRICS_PREF_KEY}_${isDrawerMode ? 'drawer' : 'inline'}`;
+        }
+
+        readLyricPreference(isDrawerMode) {
             try {
-                const val = sessionStorage.getItem(LYRICS_PREF_KEY);
+                const val = sessionStorage.getItem(this.getLyricPrefStorageKey(isDrawerMode));
                 if (val === '1') return true;
                 if (val === '0') return false;
             } catch (_) {}
@@ -527,11 +530,8 @@
         syncDisplayMode() {
             const drawer = document.getElementById('leftFuncDrawer');
             const isDrawerMode = Boolean(drawer?.classList.contains('is-drawer-mode'));
-            if (this.userLyricPref !== null) {
-                this.lyricsExpanded = this.userLyricPref;
-            } else {
-                this.lyricsExpanded = isDrawerMode;
-            }
+            const savedPref = this.readLyricPreference(isDrawerMode);
+            this.lyricsExpanded = savedPref !== null ? savedPref : isDrawerMode;
             this.applyLyricsVisibility();
         }
 
@@ -592,9 +592,15 @@
             });
             this.els.lyricsToggleBtn?.addEventListener('click', (e) => {
                 e.stopPropagation();
+                const drawer = document.getElementById('leftFuncDrawer');
+                const isDrawerMode = Boolean(drawer?.classList.contains('is-drawer-mode'));
                 this.lyricsExpanded = !this.lyricsExpanded;
-                this.userLyricPref = this.lyricsExpanded;
-                try { sessionStorage.setItem(LYRICS_PREF_KEY, this.lyricsExpanded ? '1' : '0'); } catch (_) {}
+                try {
+                    sessionStorage.setItem(
+                        this.getLyricPrefStorageKey(isDrawerMode),
+                        this.lyricsExpanded ? '1' : '0'
+                    );
+                } catch (_) {}
                 this.applyLyricsVisibility();
             });
 
